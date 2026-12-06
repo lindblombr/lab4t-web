@@ -1,6 +1,6 @@
 # lab4t-web pipeline:
 #   sources.yaml --(make sync)--> build/site/ --(make image)--> layered Caddy image
-#   --(make load)--> cluster nodes (kiac) --(helm)--> served by Caddy at /web.
+#   --(make load)--> cluster nodes --(helm)--> served by Caddy at /web.
 #
 # The site content is baked ONTO the Caddy image (Containerfile), so there is
 # no OCI image volume and no k8s >= 1.36 requirement: a plain container image,
@@ -32,8 +32,13 @@ sync:
 image: sync
 	container build -t $(IMAGE) .
 
+# Load via scripts/load-image.sh, NOT `kiac load image`: the node CRI stamps
+# ctr-imported images with an immediately-expired gc.expire and containerd's
+# GC deletes the name within seconds (root-caused via node containerd logs).
+# The script imports with CRI's normalized name and pushes gc.expire into the
+# future so the name survives until a pod references it. See the script header.
 load: image check-image
-	kiac load image --name $(CLUSTER) $(IMAGE)
+	./scripts/load-image.sh $(CLUSTER) $(IMAGE)
 
 install: check-image
 	helm upgrade --install $(RELEASE) ./$(CHART) \
