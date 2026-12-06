@@ -1,0 +1,35 @@
+# lab4t-web site manifest — declarative source of truth for the asset image.
+#
+# Each source is synced into build/site/<name>/ and becomes a card on the
+# central index. Run `make sync` to rebuild staging, `make image` to bake it
+# into the OCI asset image, `make load` to push it onto the cluster nodes.
+#
+# Source fields:
+#   name      subdir under the site root (and default index card link)
+#   path      source dir, absolute or relative to this repo's root
+#   from      (optional) copy a single file instead of the whole dir
+#   include   (optional) glob filters, e.g. ["*.html", "assets/**"]
+#   exclude   (optional) glob filters to skip (in addition to .git/.build/node_modules)
+#   optional  (optional) true = skip with a warning if path is missing
+#
+# Per-project index metadata (optional): drop a site.json in the source dir:
+#   {"title": "Macaddy", "description": "...", "href": "macaddy/", "icon": "..."}
+
+site:
+  title: "lab4t.xyz"
+  subtitle: "Projects, tools, and experiments from the home lab."
+
+sources:
+  - name: macaddy
+    path: ../mac-gateway/web
+    include: ["*.html", "assets/**"]
+
+  # Examples — uncomment and adjust as projects grow web content:
+  # - name: keelog
+  #   path: ../keelog/site
+  # - name: hindsight
+  #   path: ../hindsight/docs
+  #   from: index.html
+  # - name: tme
+  #   path: ../teach-me-everything/dist
+  #   optional: true
