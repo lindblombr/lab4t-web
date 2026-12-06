@@ -78,7 +78,7 @@ sources:
 
   - name: gameslop
     path: ../gameslop/site
-    include: ["*.html", "assets/**", "*/*.html"]
+    include: ["*.html", "assets/**", "*/*.html", "*/*.png"]
 
   # More examples as projects grow web content:
   # - name: hindsight
