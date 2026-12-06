@@ -49,6 +49,10 @@ sources:
     path: ../teach-me-everything/site
     include: ["*.html", "assets/**"]
 
+  - name: gameslop
+    path: ../gameslop/site
+    include: ["*.html", "assets/**", "*/*.html"]
+
   # More examples as projects grow web content:
   # - name: hindsight
   #   path: ../hindsight/docs
