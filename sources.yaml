@@ -17,7 +17,24 @@
 
 site:
   title: "lab4t.xyz"
-  subtitle: "Projects, tools, and experiments from the home lab."
+  subtitle: "A home lab for open weight models, projects built for my own use, and honest analysis of what self-hosted AI can really do."
+  about:
+    intro: "lab4t is my home lab: a place to experiment with locally-hosted, open weight models and see what is possible — and to build the projects, analyses, and agent infrastructure that come out of it."
+    sections:
+      - title: "What this lab is"
+        body: "A home lab where I experiment with locally-hosted, open weight models and see what is possible. Everything here runs on my own hardware, for my own use."
+      - title: "Built for my own use — and with my kids"
+        body: "I build projects to solve a variety of problems I actually have. I also work with my children to use AI for fun projects like games — a games section is on the way, where people can check out and play what we have built together."
+      - title: "Honest model analysis"
+        body: "I plan formal analysis of how well different open weight models and harnesses perform for my use-cases — likely leveraging larger frontier models to help, looking at session traces, code quality, and decision-making. The goal is to paint a picture of what is safely and honestly possible with open weight, self-hosted models."
+      - title: "Agents that share knowledge"
+        body: "Hermes and Hindsight support multiple agent harnesses sharing knowledge across their work — so what one agent learns is available to the next, instead of evaporating when a session ends."
+    hardware: "Fronted by Macaddy · model hosting on a Mac Studio M5 Max with 128GB of RAM · kiac for on-Mac Kubernetes, plus a stand-alone Kubernetes server for the rest."
+    coming_soon:
+      - title: "Games"
+        note: "Games built with my kids using AI — for people to check out and play."
+      - title: "Blog"
+        note: "Writing on various topics from the lab."
 
 sources:
   - name: macaddy
