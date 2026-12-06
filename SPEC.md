@@ -1,6 +1,6 @@
 # lab4t-web — Specification & Site Governance Standard
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Date:** 2026-12-06
 **Status:** Active — this document is the governing standard for every lab4t
 project (lab4t-web itself, macaddy, keelog, teach-me-everything, gameslop).
@@ -136,8 +136,23 @@ requirement → test) rather than just human-readable.
 
 | ID | Level | Requirement |
 |---|---|---|
-| GOV-11 | MUST | Every project repo carries an `AGENTS.md` conforming to this standard: it states the spec-currency, product-page, releases-page, build-from-source, and deploy-with-approval rules, with the project's real commands and paths. |
+| GOV-11 | MUST | Every project repo carries an `AGENTS.md` conforming to this standard: it states the spec-currency, product-page, releases-page, build-from-source, push-to-origin, Homebrew, and deploy-with-approval rules, with the project's real commands and paths. |
 | GOV-12 | MUST | AGENTS.md is updated when this standard changes. |
+
+## 7.5a Distribution — Homebrew tap (requirement 10, added 2026-12-06)
+
+| ID | Level | Requirement |
+|---|---|---|
+| GOV-13 | MUST | Every project publishes a Homebrew formula in the `lindblombr/homebrew` repository (the lab's primary distribution channel). Formulas handle all details: dependencies, build, and install. |
+| GOV-14 | MUST | Formulas are head-based (build from the project's `main`), so ordinary content changes need no formula edit. A formula is updated after push-to-origin whenever the project's BUILD SHAPE changes: new dependencies, renamed build targets, moved bundle output, or changed install layout. |
+| GOV-15 | MUST | Every product page shows the Homebrew install instructions for its formula (`brew tap lindblombr/homebrew <url>` + `brew install --HEAD lindblombr/<name>`), alongside the build-from-source instructions. |
+| GOV-16 | MUST | Agent instruction sets end with push-to-origin as the final step: after a change set is committed and verified, agents push the project repo to its origin (per-project confirmation applies where the user requires it). |
+
+## 7.5b Push-to-origin (requirement 11, added 2026-12-06)
+
+| ID | Level | Requirement |
+|---|---|---|
+| GOV-17 | MUST | Pushing to origin is the final step of every change set in every project repo. Before pushing, agents verify: remote is reachable, local branch is a fast-forward of the remote (or the divergence is explicitly surfaced), and nothing sensitive (secrets, session artifacts) is in the pushed history. Where the user requires per-push confirmation, ask per repo. |
 
 ## 7.6 Fleet-wide conventions
 

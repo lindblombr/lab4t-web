@@ -35,6 +35,18 @@ container exec kiac-dev-control-plane sh -c 'export KUBECONFIG=/etc/kubernetes/a
    a plain string — use `--set-string image=lab4t-web:vN` (the table form
    produces an invalid map).
 
+8. **Homebrew tap (GOV-13..15).** `lindblombr/homebrew` (`~/work/homebrew`) is
+   the lab's primary distribution channel. lab4t-web itself has no user-facing
+   formula (it is site infrastructure), but the tap's maintenance rule applies
+   to every product repo: head-based formulas, edited only when the build shape
+   changes, updated AFTER push-to-origin.
+
+9. **Push to origin — the FINAL step (GOV-17).** After a change set is
+   committed and verified, push to origin. Before pushing: remote reachable,
+   local is a fast-forward of remote (surface divergence explicitly), nothing
+   sensitive in the pushed history. Deploy (step 7) is a separate confirmation
+   loop and does not replace the push.
+
 ## Repo-specific
 
 - `sources.yaml` is the single source of truth for site content; `make sync`
