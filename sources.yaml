@@ -18,7 +18,7 @@
 
 site:
   title: "lab4t.xyz"
-  subtitle: "A home lab for open weight models, projects built for my own use, and honest analysis of what self-hosted AI can really do."
+  subtitle: "A home lab where we experiment with open weight models by building projects for my own use, and honest analysis of what self-hosted AI can really do."
   nav:
     - title: "Projects"
       children:
