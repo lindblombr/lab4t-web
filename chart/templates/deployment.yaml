@@ -69,6 +69,7 @@ spec:
         */}}
         - name: web
           image:
+            pullPolicy: {{ .Values.assetImagePullPolicy }}
             reference: {{ required "assetImage is required (the OCI image loaded onto the nodes, e.g. via 'kiac load image')" .Values.assetImage | quote }}
       {{- with .Values.nodeSelector }}
       nodeSelector:

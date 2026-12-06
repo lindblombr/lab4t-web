@@ -9,10 +9,24 @@
 # runtime line). Do not use :latest.
 caddyImage: caddy:2.11.9-alpine
 
-# -- The site asset image reference. Must already be present on every node
-# (load it with `kiac load image <ref>` before installing). Mounted
-# read-only at docRoot via an OCI image volume (k8s >= 1.36, containerd 2.x).
-assetImage: ""
+# -- The site asset image reference. Must ALREADY be present on every node,
+# under this exact (normalized) name: load it with `kiac load image <ref>`
+# before installing. kiac imports it into the node's containerd under the
+# Docker-normalized reference (bare `lab4t-web:v1` -> `docker.io/library/
+# lab4t-web:v1`), and the kubelet resolves this field the same way -- so a
+# typo or a stray `localhost/` prefix makes the node report "not present"
+# and attempt a registry pull that cannot succeed. Mounted read-only at
+# docRoot via an OCI image volume (k8s >= 1.36, containerd 2.x).
+# Keep this in sync with the Makefile's ASSET_IMAGE (`make check-image`
+# verifies both the node-side name and that they match).
+assetImage: "lab4t-web:v1"
+
+# -- Pull policy for the asset OCI image volume. `Never` (default) matches
+# the strictly-local kiac flow: the image must already be on the node, and a
+# missing image fails fast with a clear "image not present" event instead of
+# attempting a registry pull that cannot succeed. `IfNotPresent` uses the
+# local image when present and pulls otherwise (only useful with a registry).
+assetImagePullPolicy: Never
 
 # -- Document root inside the container where the asset image is mounted and
 # Caddy serves from.
@@ -42,13 +56,13 @@ resources:
 gateway:
   createGatewayRoute: true
   # Parent Gateway this route attaches to.
-  parentRefs: []
-  #  - name: macaddy-edge
-  #    namespace: gateway-system
-  #    sectionName: http
-  # -- Hostname(s) the route matches.
-  hostnames: []
-  #  - sites.example.com
+  parentRefs:
+    - name: kiac
+      namespace: kiac-gateway
+      sectionName: http
+  hostnames:
+    - lab4t.xyz
+    - www.lab4t.xyz
 
 # -- Extra Caddyfile directives appended after the file_server block
 # (e.g. caching or rewrite rules). Rendered verbatim.
