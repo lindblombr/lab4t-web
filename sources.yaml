@@ -24,10 +24,16 @@ site:
       children:
         - title: "Macaddy"
           href: "macaddy/"
+        - title: "Macaddy releases"
+          href: "macaddy/releases/"
         - title: "Keelog"
           href: "keelog/"
+        - title: "Keelog releases"
+          href: "keelog/releases/"
         - title: "Teach Me Everything"
           href: "tme/"
+        - title: "TME releases"
+          href: "tme/releases/"
     - title: "Analysis"
       children:
         - title: "All analysis"
@@ -43,6 +49,8 @@ site:
       children:
         - title: "Gameslop — all games"
           href: "gameslop/"
+        - title: "Gameslop releases"
+          href: "gameslop/releases/"
         - title: "Sleigher"
           href: "gameslop/sleigher/"
         - title: "Void Runner"
@@ -68,19 +76,19 @@ site:
 sources:
   - name: macaddy
     path: ../mac-gateway/web
-    include: ["*.html", "assets/**"]
+    include: ["*.html", "assets/**", "releases/**"]
 
   - name: keelog
     path: ../keelog-swift/site
-    include: ["*.html", "assets/**"]
+    include: ["*.html", "assets/**", "releases/**"]
 
   - name: tme
     path: ../teach-me-everything/site
-    include: ["*.html", "assets/**"]
+    include: ["*.html", "assets/**", "releases/**"]
 
   - name: gameslop
     path: ../gameslop/site
-    include: ["*.html", "assets/**", "*/*.html", "*/*.png"]
+    include: ["*.html", "assets/**", "*/*.html", "*/*.png", "releases/**"]
 
   # Analysis write-ups live in this repo (analysis/<slug>/index.html).
   - name: analysis
