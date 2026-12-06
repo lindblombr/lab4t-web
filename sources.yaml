@@ -24,12 +24,20 @@ sources:
     path: ../mac-gateway/web
     include: ["*.html", "assets/**"]
 
-  # Examples — uncomment and adjust as projects grow web content:
-  # - name: keelog
-  #   path: ../keelog/site
+  - name: keelog
+    path: ../keelog/site
+    include: ["*.html", "assets/**"]
+
+  # Teach Me Everything lives on the MacBook Air, not this machine. It is
+  # listed optional so `make sync` skips it here with a warning and still
+  # builds; on a checkout that has the repo next to this one, drop the
+  # optional flag (or point path at wherever it lives) and it joins the site.
+  - name: tme
+    path: ../teach-me-everything/site
+    include: ["*.html", "assets/**"]
+    optional: true
+
+  # More examples as projects grow web content:
   # - name: hindsight
   #   path: ../hindsight/docs
   #   from: index.html
-  # - name: tme
-  #   path: ../teach-me-everything/dist
-  #   optional: true
