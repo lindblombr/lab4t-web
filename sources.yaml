@@ -18,6 +18,33 @@
 site:
   title: "lab4t.xyz"
   subtitle: "A home lab for open weight models, projects built for my own use, and honest analysis of what self-hosted AI can really do."
+  nav:
+    - title: "Projects"
+      children:
+        - title: "Macaddy"
+          href: "macaddy/"
+        - title: "Keelog"
+          href: "keelog/"
+        - title: "Teach Me Everything"
+          href: "tme/"
+    - title: "Analysis"
+      children:
+        - title: "Model & harness analysis"
+          href: "#analysis"
+          note: "coming soon"
+    - title: "Blog"
+      children:
+        - title: "Posts"
+          href: "#blog"
+          note: "coming soon"
+    - title: "Games"
+      children:
+        - title: "Gameslop — all games"
+          href: "gameslop/"
+        - title: "Sleigher"
+          href: "gameslop/sleigher/"
+        - title: "Void Runner"
+          href: "gameslop/void-runner/"
   about:
     intro: "lab4t is my home lab: a place to experiment with locally-hosted, open weight models and see what is possible — and to build the projects, analyses, and agent infrastructure that come out of it."
     sections:
