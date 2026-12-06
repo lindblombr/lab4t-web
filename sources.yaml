@@ -42,7 +42,7 @@ sources:
     include: ["*.html", "assets/**"]
 
   - name: keelog
-    path: ../keelog/site
+    path: ../keelog-swift/site
     include: ["*.html", "assets/**"]
 
   - name: tme
