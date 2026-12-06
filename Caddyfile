@@ -1,0 +1,12 @@
+# Default Caddyfile for the lab4t-web image (standalone runs).
+# When installed via the Helm chart, the chart's ConfigMap is mounted over
+# this file and takes precedence. Plain HTTP only: TLS/auth terminate at the
+# edge reverse proxy (Macaddy).
+{
+	auto_https off
+}
+
+:80 {
+	root * /web
+	file_server
+}

@@ -1,0 +1,8 @@
+.git
+chart/
+scripts/
+sources.yaml
+Makefile
+README.md
+.dockerignore
+build/site/**/node_modules/

@@ -20,7 +20,10 @@ spec:
     spec:
       containers:
         - name: caddy
-          image: {{ .Values.caddyImage | quote }}
+          # The layered lab4t-web image: official Caddy base + the consolidated
+          # site content baked in at /web. Staged on the nodes with
+          # `kiac load image`; no registry, no image volumes.
+          image: {{ .Values.image | quote }}
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           ports:
             - name: http
@@ -30,9 +33,12 @@ spec:
               mountPath: /etc/caddy/Caddyfile
               subPath: Caddyfile
               readOnly: true
-            - name: web
-              mountPath: {{ .Values.docRoot }}
-              readOnly: true
+            # Caddy writes ACME/state under /data and /config; emptyDirs keep
+            # the root filesystem read-only without tripping over writes.
+            - name: data
+              mountPath: /data
+            - name: config
+              mountPath: /config
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
@@ -54,23 +60,16 @@ spec:
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
+              # Binding :80 inside the container needs this even as root.
+              add: ["NET_BIND_SERVICE"]
       volumes:
         - name: caddyfile
           configMap:
             name: {{ include "lab4t-web.fullname" . }}-caddyfile
-        {{/*
-        OCI image volume: the asset image's filesystem is mounted read-only
-        at docRoot. Requires k8s >= 1.36 (image volumes GA) and a CRI with
-        Mount.image support (containerd 2.x / CRI-O 1.31+). The image must
-        already be present on the node - load it first, e.g.:
-            kiac load image <assetImage>
-        No registry pull secret is needed because the image is local to the
-        node's containerd.
-        */}}
-        - name: web
-          image:
-            pullPolicy: {{ .Values.assetImagePullPolicy }}
-            reference: {{ required "assetImage is required (the OCI image loaded onto the nodes, e.g. via 'kiac load image')" .Values.assetImage | quote }}
+        - name: data
+          emptyDir: {}
+        - name: config
+          emptyDir: {}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

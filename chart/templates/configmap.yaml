@@ -1,6 +1,7 @@
 {{/*
-Caddyfile served from a ConfigMap. Plain HTTP only: TLS/auth terminate at the
-edge reverse proxy. The asset image volume is mounted read-only at docRoot.
+Caddyfile served from a ConfigMap (mounted over the image's baked-in default).
+Plain HTTP only: TLS/auth terminate at the edge reverse proxy. The site
+content is baked into the image at docRoot by the Containerfile.
 */}}
 apiVersion: v1
 kind: ConfigMap

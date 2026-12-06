@@ -1,43 +1,29 @@
 # Default values for lab4t-web.
 #
-# The site content is an OCI image loaded into every node's containerd
-# (`kiac load image <ref>`). The chart mounts it read-only at docRoot and
-# serves it with Caddy. TLS/auth are expected to terminate at an edge
+# The site content is layered directly onto the Caddy image (see the
+# Containerfile): `make sync` consolidates sources.yaml into build/site/,
+# `make image` bakes it onto caddy, `kiac load image` stages it on the nodes,
+# and the Deployment runs it. No OCI image volumes, no k8s >= 1.36 floor, no
+# registry -- this is a plain container image. TLS/auth terminate at the edge
 # reverse proxy; this pod speaks plain HTTP only.
 
-# -- Caddy runtime image (Docker Official Image; pinned to match Macaddy's
-# runtime line). Do not use :latest.
-caddyImage: caddy:2.11.9-alpine
+# -- The layered site image (Caddy + content). Build/load it with the
+# Makefile (`make image TAG=vX && make load TAG=vX`); `make install` sets
+# this from the same TAG so the two can never drift.
+image: lab4t-web:v1
 
-# -- The site asset image reference. Must ALREADY be present on every node,
-# under this exact (normalized) name: load it with `kiac load image <ref>`
-# before installing. kiac imports it into the node's containerd under the
-# Docker-normalized reference (bare `lab4t-web:v1` -> `docker.io/library/
-# lab4t-web:v1`), and the kubelet resolves this field the same way -- so a
-# typo or a stray `localhost/` prefix makes the node report "not present"
-# and attempt a registry pull that cannot succeed. Mounted read-only at
-# docRoot via an OCI image volume (k8s >= 1.36, containerd 2.x).
-# Keep this in sync with the Makefile's ASSET_IMAGE (`make check-image`
-# verifies both the node-side name and that they match).
-assetImage: "lab4t-web:v1"
+# -- Pull policy. The image is staged on the nodes with kiac, so it is
+# present locally; IfNotPresent uses it without a registry round trip.
+imagePullPolicy: IfNotPresent
 
-# -- Pull policy for the asset OCI image volume. `Never` (default) matches
-# the strictly-local kiac flow: the image must already be on the node, and a
-# missing image fails fast with a clear "image not present" event instead of
-# attempting a registry pull that cannot succeed. `IfNotPresent` uses the
-# local image when present and pulls otherwise (only useful with a registry).
-assetImagePullPolicy: Never
-
-# -- Document root inside the container where the asset image is mounted and
-# Caddy serves from.
+# -- Document root inside the container where the content is baked in and
+# Caddy serves from (matches the Containerfile's COPY target).
 docRoot: /web
 
 # -- Name of the release (used for resource naming); defaults to .Release.Name.
 nameOverride: ""
 
 replicaCount: 1
-
-imagePullPolicy: IfNotPresent
 
 service:
   type: ClusterIP
