@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Macaddy Build Review — lab4t.xyz analysis</title>
+<meta name="description" content="A full review of the one-afternoon session in which a locally-hosted Qwen4 35B-A3B model specified, built, and shipped Macaddy, a Mac-native reverse proxy manager — reasoning, prompt adherence, steering, performance, and how it compares with frontier models.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0B1220; --bg-1:#101B30; --bg-2:#152441;
+    --ink:#E9EFF5; --ink-dim:#A7B6C6; --ink-faint:#6E8093;
+    --accent:#E8B04B; --accent-hi:#F5C86E; --teal:#4FB8AE; --rose:#E07A6B;
+    --line:rgba(232,176,75,.16); --line-soft:rgba(167,182,198,.12);
+    --card:rgba(21,36,65,.66); --radius:16px;
+    --font-display:"Space Grotesk",system-ui,-apple-system,sans-serif;
+    --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{font-family:var(--font-body);background:var(--bg-0);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  ::selection{background:var(--accent);color:#141005}
+  a{color:var(--accent-hi);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--font-mono);font-size:.86em;background:rgba(167,182,198,.10);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--ink);overflow-wrap:anywhere}
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
+
+  /* ---- top bar ---- */
+  .topline{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-soft)}
+  .topline .wrap{display:flex;align-items:center;height:56px;gap:20px}
+  .topline a{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-dim)}
+  .topline a:hover{color:var(--accent);text-decoration:none}
+  .topline .sp{margin-left:auto;font-family:var(--font-mono);font-size:.74rem;color:var(--ink-faint);letter-spacing:.12em;text-transform:uppercase}
+
+  /* ---- hero ---- */
+  .hero{position:relative;background:radial-gradient(1000px 460px at 85% -12%,rgba(79,184,174,.14),transparent 60%),radial-gradient(820px 420px at 4% 6%,rgba(232,176,75,.10),transparent 55%),linear-gradient(180deg,var(--bg-1) 0%,var(--bg-0) 85%);border-bottom:1px solid var(--line-soft)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,var(--accent) 0 30px,transparent 30px 62px);opacity:.28}
+  .hero-inner{padding:72px 0 56px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:.74rem;letter-spacing:.15em;text-transform:uppercase;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin-bottom:22px}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+  h1{font-family:var(--font-display);font-weight:700;font-size:clamp(2rem,4.6vw,3rem);line-height:1.1;letter-spacing:-.015em;text-wrap:balance;margin-bottom:16px}
+  .sub{font-size:1.1rem;color:var(--ink-dim);max-width:44rem}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+  .meta span{font-family:var(--font-mono);font-size:.74rem;color:var(--ink-dim);background:rgba(21,36,65,.7);border:1px solid var(--line-soft);border-radius:8px;padding:5px 10px}
+  .meta b{color:var(--teal);font-weight:600}
+
+  /* ---- stats ---- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:36px}
+  .stat{background:var(--card);border:1px solid var(--line-soft);border-radius:14px;padding:16px 18px}
+  .stat .n{font-family:var(--font-display);font-weight:700;font-size:1.7rem;line-height:1.1;color:var(--ink)}
+  .stat .l{font-size:.84rem;color:var(--ink-dim);margin-top:4px}
+
+  /* ---- toc ---- */
+  .toc{display:flex;flex-wrap:wrap;gap:6px 16px;padding:18px 0;border-bottom:1px solid var(--line-soft);font-family:var(--font-mono);font-size:.76rem}
+  .toc a{color:var(--ink-faint)}
+  .toc a:hover{color:var(--accent-hi);text-decoration:none}
+
+  /* ---- prose ---- */
+  section{padding:56px 0 8px}
+  .kicker{font-family:var(--font-mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
+  h2{font-family:var(--font-display);font-weight:700;font-size:clamp(1.45rem,2.8vw,1.9rem);line-height:1.2;letter-spacing:-.01em;margin-bottom:18px;text-wrap:balance}
+  h3{font-family:var(--font-display);font-weight:600;font-size:1.12rem;margin:28px 0 10px;color:var(--ink)}
+  p{color:var(--ink-dim);margin-bottom:14px;max-width:46rem}
+  p strong,li strong{color:var(--ink);font-weight:600}
+  ul.list{margin:0 0 16px 0;padding-left:20px;color:var(--ink-dim);max-width:46rem}
+  ul.list li{margin-bottom:8px}
+  ul.list li::marker{color:var(--accent)}
+  blockquote{border-left:3px solid var(--accent);padding:6px 0 6px 16px;margin:16px 0;color:var(--ink);font-style:italic;max-width:44rem}
+  blockquote cite{display:block;font-style:normal;font-family:var(--font-mono);font-size:.74rem;color:var(--ink-faint);margin-top:6px}
+
+  .verdict{background:linear-gradient(180deg,rgba(232,176,75,.08),rgba(21,36,65,.5));border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;margin-top:40px}
+  .verdict h2{font-size:1.25rem;margin-bottom:12px}
+  .verdict ul{padding-left:20px;color:var(--ink-dim)}
+  .verdict li{margin-bottom:9px}
+  .verdict li::marker{color:var(--accent)}
+
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:18px 0}
+  .feat{background:var(--card);border:1px solid var(--line-soft);border-radius:14px;padding:18px 20px}
+  .feat h4{font-family:var(--font-display);font-size:.98rem;font-weight:600;color:var(--accent-hi);margin-bottom:6px}
+  .feat p{font-size:.9rem;margin:0}
+
+  .tbl{overflow-x:auto;margin:18px 0 22px;border:1px solid var(--line-soft);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:.88rem}
+  th{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);text-align:left;font-weight:500;padding:10px 14px;background:rgba(16,27,48,.8);border-bottom:1px solid var(--line-soft);white-space:nowrap}
+  td{padding:10px 14px;border-bottom:1px solid var(--line-soft);color:var(--ink-dim);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.t{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-faint);white-space:nowrap}
+  td.k{color:var(--ink);font-weight:600;white-space:nowrap}
+  td.num{font-family:var(--font-mono);text-align:right;color:var(--ink);white-space:nowrap}
+
+  /* ---- scorecard ---- */
+  .score{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:22px 24px;margin:22px 0}
+  .score-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .score-head h3{margin:0;font-size:1.2rem}
+  .meter{display:inline-flex;gap:4px;align-items:center;margin-left:auto}
+  .meter i{display:block;width:22px;height:8px;border-radius:4px;background:rgba(167,182,198,.16)}
+  .meter i.on{background:var(--accent)}
+  .meter i.half{background:linear-gradient(90deg,var(--accent) 50%,rgba(167,182,198,.16) 50%)}
+  .meter span{font-family:var(--font-mono);font-size:.78rem;color:var(--ink);margin-left:8px}
+  .score .lede{color:var(--ink);font-size:1rem}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+  .cols h5{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px;font-weight:500}
+  .cols .good h5{color:var(--teal)}
+  .cols .bad h5{color:var(--rose)}
+  .cols ul{padding-left:18px;color:var(--ink-dim);font-size:.9rem}
+  .cols li{margin-bottom:7px}
+  .cols .good li::marker{color:var(--teal)}
+  .cols .bad li::marker{color:var(--rose)}
+
+  /* ---- moments ---- */
+  .moment{border-left:3px solid var(--teal);background:rgba(21,36,65,.45);border-radius:0 12px 12px 0;padding:16px 20px;margin:16px 0}
+  .moment.warn{border-left-color:var(--rose)}
+  .moment h4{font-family:var(--font-display);font-size:1rem;font-weight:600;color:var(--ink);margin-bottom:6px}
+  .moment p{font-size:.92rem;margin-bottom:8px}
+  .moment p:last-child{margin-bottom:0}
+
+  /* ---- charts ---- */
+  .figure{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px 18px 12px;margin:20px 0 8px;position:relative}
+  .figure .ft{font-family:var(--font-display);font-weight:600;font-size:.98rem;color:var(--ink);margin-bottom:2px}
+  .figure .fs{font-size:.82rem;color:var(--ink-faint);margin-bottom:10px}
+  .figure svg{display:block;width:100%;height:auto}
+  .figure svg text{font-family:var(--font-mono);fill:var(--ink-faint);font-size:11px}
+  .figure svg .lbl{fill:var(--ink);font-size:11px;font-weight:500}
+  .figure svg .grid{stroke:rgba(167,182,198,.10);stroke-width:1}
+  .figure svg .hit{fill:transparent;cursor:pointer}
+  .tip{position:absolute;pointer-events:none;background:#0d1628;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.78rem;color:var(--ink);max-width:260px;box-shadow:0 8px 24px rgba(0,0,0,.4);opacity:0;transition:opacity .1s;z-index:5}
+  .tip b{display:block;font-family:var(--font-mono);font-size:.7rem;color:var(--accent-hi);font-weight:500;margin-bottom:2px}
+
+  .bars{display:grid;grid-template-columns:auto 1fr auto;gap:8px 12px;align-items:center;margin:6px 0 4px}
+  .bars .bn{font-family:var(--font-mono);font-size:.78rem;color:var(--ink-dim);white-space:nowrap}
+  .bars .bt{height:12px;border-radius:0 4px 4px 0;background:var(--accent);min-width:3px}
+  .bars .bv{font-family:var(--font-mono);font-size:.78rem;color:var(--ink);text-align:right}
+  .bars .row{display:contents}
+  .bars .row:hover .bt{background:var(--accent-hi)}
+
+  .note{font-size:.82rem;color:var(--ink-faint);margin-top:6px}
+
+  .gap{font-family:var(--font-mono);font-size:.72rem;border-radius:999px;padding:2px 9px;border:1px solid;white-space:nowrap}
+  .gap.s{color:var(--teal);border-color:rgba(79,184,174,.4)}
+  .gap.m{color:var(--accent-hi);border-color:rgba(232,176,75,.4)}
+  .gap.w{color:#9fd8a8;border-color:rgba(159,216,168,.4)}
+
+  footer{border-top:1px solid var(--line-soft);padding:36px 0;margin-top:64px;color:var(--ink-faint);font-size:.85rem}
+  footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+  footer a{color:var(--ink-dim)}
+  footer .sp{margin-left:auto;font-family:var(--font-mono);font-size:.74rem}
+
+  @media (max-width:760px){
+    .wrap{padding:0 16px}
+    .hero-inner{padding:48px 0 40px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid2,.cols{grid-template-columns:1fr}
+    .meter{margin-left:0}
+    .topline .sp{display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="topline">
+  <div class="wrap">
+    <a href="../../">← lab4t.xyz</a>
+    <a href="../">Analysis</a>
+    <span class="sp">session review</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-inner">
+      <span class="eyebrow"><span class="dot"></span> Analysis · agent session review</span>
+      <h1>Macaddy: what a 35B open-weight model built in one afternoon</h1>
+      <p class="sub">A review of the Hermes session in which a locally hosted Qwen4 35B-A3B specified, built, and shipped a Mac-native reverse proxy manager. Every prompt, tool call, and stumble is in the record, and I went through all of it.</p>
+      <div class="meta">
+        <span><b>model</b> Qwen4 35B-A3B · Q8</span>
+        <span><b>inference</b> oMLX · Mac Studio M5 Max 128GB</span>
+        <span><b>harness</b> Hermes desktop + Hindsight memory</span>
+        <span><b>session</b> 5 Dec 2026 · 11:29–17:28</span>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n">~4.5 h</div><div class="l">active build time (6 h wall clock, with a 90-minute break)</div></div>
+        <div class="stat"><div class="n">28</div><div class="l">commits, from blank directory to renamed and iconed app</div></div>
+        <div class="stat"><div class="n">~9,500</div><div class="l">lines of Swift across 47 files</div></div>
+        <div class="stat"><div class="n">145</div><div class="l">passing tests, many run against the real Caddy binary</div></div>
+        <div class="stat"><div class="n">1,060</div><div class="l">tool calls over 932 model turns</div></div>
+        <div class="stat"><div class="n">4 of 31</div><div class="l">human messages that corrected the model</div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <a href="#summary">Summary</a>
+    <a href="#macaddy">What Macaddy is</a>
+    <a href="#setup">The setup</a>
+    <a href="#flow">How it unfolded</a>
+    <a href="#scorecard">Scorecard</a>
+    <a href="#moments">Key moments</a>
+    <a href="#frontier">Vs. frontier models</a>
+    <a href="#takeaways">Takeaways</a>
+    <a href="#method">Method</a>
+  </nav>
+
+  <div class="verdict" id="summary">
+    <h2>The short version</h2>
+    <ul>
+      <li><strong>It worked.</strong> In one afternoon the model went from a prose brief to a SwiftUI app that bundles and supervises a signed Caddy runtime, issues real Let's Encrypt certificates through DNS-01, runs DDNS, and gates routes with OAuth. By the end it was serving <code>lab4t.xyz</code> from behind my home router.</li>
+      <li><strong>Its strongest traits were</strong> writing the spec before the code, testing every config shape against the real Caddy binary instead of guessing, and plainly reporting the gaps it had not closed.</li>
+      <li><strong>Its weakest traits were</strong> thin recall of platform details (which it made up for by probing, at a cost in time), three turns where the agent loop stalled and handed me its reasoning as the reply, and sometimes treating "validated" as if it meant "works." The OAuth login flow passed every test and still needed four fixes later.</li>
+      <li><strong>It needed little steering.</strong> Only 4 of my 31 messages corrected the model, and two of those were just "Continue?" Most of my messages were go-aheads, new features, or real-world facts it could not have known.</li>
+    </ul>
+  </div>
+
+  <!-- ============================================================ -->
+  <section id="macaddy">
+    <div class="kicker">The project</div>
+    <h2>What Macaddy is</h2>
+    <p>Macaddy (built as <code>mac-gateway</code> and renamed in the last ten minutes of the session) is a Mac-native app that turns a Mac into a <strong>secure front door for home-lab services</strong>: model endpoints on oMLX, the Hindsight UI and APIs, and anything else on the LAN. It ships a pinned, custom-built Caddy 2.11.9 (with the caddy-security OIDC plugin and DNS provider modules) inside the app bundle. It supervises that process, renders Caddy's configuration from a UI model, and handles certificates, dynamic DNS, and sign-in.</p>
+    <p>I wanted to install one app, forward a port on the router, and get a publicly reachable, TLS-terminated, optionally authenticated endpoint, with no third-party tunnel in the data path.</p>
+    <div class="grid2">
+      <div class="feat"><h4>One-click runtime</h4><p>The Caddy binary is embedded in the bundle and unpacked on "Enable Gateway." A watchdog restarts it with backoff, a PID file adopts or reaps orphans, and a raw signal handler stops the child when the app exits.</p></div>
+      <div class="feat"><h4>Validate-before-apply config</h4><p>Every UI edit renders to Caddy JSON, is validated against the real binary, and is applied atomically. Failed applies and crash loops roll back automatically, and every change is kept in a history.</p></div>
+      <div class="feat"><h4>Listeners, vhosts, routes</h4><p>Multiple ports, host and path routing, prefix stripping and rewrites, header rules, load balancing, health checks, compression, IP filters, and redirect-only listeners.</p></div>
+      <div class="feat"><h4>Automatic HTTPS</h4><p>Let's Encrypt via HTTP-01 or DNS-01 (Cloudflare, deSEC, Route 53), manual certificates, mTLS, and a staging-CA toggle. DNS-01 is preferred whenever a DNS provider exists, so certificates work behind NAT.</p></div>
+      <div class="feat"><h4>Sign-in at the edge</h4><p>Google and generic OIDC identity providers through caddy-security, with per-route login gates. Client secrets and DNS tokens live in the Keychain, never in the config file.</p></div>
+      <div class="feat"><h4>DDNS and visibility</h4><p>Public-IP detection with three-service failover and Cloudflare record management. An activity feed, live logs, per-vhost and per-route status charts, and a Doctor screen that finds and fixes problems such as stray Caddy processes.</p></div>
+    </div>
+    <p>The product page is at <a href="../../macaddy/">lab4t.xyz/macaddy</a>.</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="setup">
+    <div class="kicker">The setup</div>
+    <h2>One machine, no cloud models</h2>
+    <ul class="list">
+      <li><strong>Model:</strong> Qwen4 35B-A3B, a mixture-of-experts model with about 3B parameters active per token, at 8-bit quantization. It did all of the work: spec, code, tests, debugging, and the app icon.</li>
+      <li><strong>Inference:</strong> oMLX on a Mac Studio M5 Max with 128 GB of unified memory.</li>
+      <li><strong>Harness:</strong> Hermes desktop, with shell, patch, file read/write, a Python sandbox, web search, and image analysis. Hermes compacts context automatically when it fills.</li>
+      <li><strong>Memory:</strong> Hindsight, which persists memory across sessions. You can see it at work in the transcript. The model found my <code>~/work</code> directory from memories of other projects, copied the XcodeGen and Swift 6 conventions from my Keelog app, and recalled earlier notarization work when it planned code signing.</li>
+    </ul>
+    <p>My job was product owner and integration environment. I made decisions, owned the router and the DNS registrar, and clicked around the running app.</p>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="flow">
+    <div class="kicker">Development flow</div>
+    <h2>How the build unfolded</h2>
+    <p>The model turned my brief into a formal spec with roughly 70 numbered MUST/SHOULD/MAY requirements, an ADR choosing Caddy over Traefik, and an eight-milestone plan (M0–M7). Then it worked through the plan one milestone at a time. Each milestone ended with an exit-criteria report, test evidence, a list of known gaps, and a question about what to do next. After lunch I began using the app for real, and the work shifted to feature requests and bug reports driven by that use.</p>
+
+    <div class="figure" id="fig-progress">
+      <div class="ft">Passing tests over the session</div>
+      <div class="fs">Labelled points are milestone commits. Ticks along the bottom mark each of the 28 commits. Hover for details.</div>
+      <svg id="progress-svg" viewBox="0 0 860 300" role="img" aria-label="Step chart of passing test count rising from 0 at 11:31 to 145 at 17:16, with a break between 13:10 and 14:41."></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Time</th><th>Milestone</th><th>What happened</th><th>Tests</th></tr></thead>
+        <tbody>
+          <tr><td class="t">11:29</td><td class="k">Spec</td><td>Brief to <code>SPEC.md</code> and ADR-0001 in about 2½ minutes, followed by two short rounds of design Q&amp;A.</td><td class="num">—</td></tr>
+          <tr><td class="t">11:49</td><td class="k">M0</td><td>XcodeGen project and an xcaddy build pipeline producing a minisign-signed, checksummed Caddy artifact. It found and fixed a minisign passphrase hang.</td><td class="num">—</td></tr>
+          <tr><td class="t">12:02</td><td class="k">M1</td><td>Supervision actor, config engine, one-click enable, and log tail. Includes a full-chain integration test against the real binary.</td><td class="num">16</td></tr>
+          <tr><td class="t">12:06</td><td class="k">Embedded runtime</td><td>At my suggestion: ship Caddy inside the bundle. The model rewrote the trust model so the code signature is the anchor and the checksum only guards against corruption, and bumped the spec to 0.2.0.</td><td class="num">17</td></tr>
+          <tr><td class="t">12:23</td><td class="k">M2</td><td>Rewrites, headers, load balancing, health checks, compression, IP filters, and automatic rollback with a soak window.</td><td class="num">33</td></tr>
+          <tr><td class="t">12:33</td><td class="k">M3</td><td>TLS and ACME, DNS-01 providers, readable pre-flight guards. Live issuance honestly marked <em>partial</em>.</td><td class="num">47</td></tr>
+          <tr><td class="t">13:10</td><td class="k">M4</td><td>OIDC through caddy-security. It took the grammar from the plugin's own test file and found that Caddy's Caddyfile adapter wires the plugin's handler to the wrong name.</td><td class="num">62</td></tr>
+          <tr><td class="t">14:47</td><td class="k">M5</td><td>Runtime updater (fail-closed verification, swap, automatic revert) and the activity feed I asked for.</td><td class="num">72</td></tr>
+          <tr><td class="t">15:14</td><td class="k">Live certificate</td><td>A real Let's Encrypt staging certificate via DNS-01, which exposed a renderer bug that had silently disabled ACME.</td><td class="num">74</td></tr>
+          <tr><td class="t">15:25–15:54</td><td class="k">Reap · M6 · A-7 · M7</td><td>Orphan-process fix, DDNS with a live Cloudflare E2E, Keychain secrets, Doctor and metrics parsing.</td><td class="num">117</td></tr>
+          <tr><td class="t">16:03–16:40</td><td class="k">Hands-on loop</td><td>Certificates failing behind NAT, a redirect listener, an editable port, two locale-comma bugs, and a backend 404 caused by a missing prefix strip.</td><td class="num">127</td></tr>
+          <tr><td class="t">16:55–17:16</td><td class="k">Metrics · Doctor</td><td>Per-route metrics panel, PID-file orphan adoption, the Doctor crash fix, and multi-Caddy detection and correction.</td><td class="num">145</td></tr>
+          <tr><td class="t">17:25</td><td class="k">Macaddy</td><td>Renamed the app, drew the Cadillac-and-fedora icon in Core Graphics (checked with vision analysis), and synced the spec to 0.3.0.</td><td class="num">145</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="scorecard">
+    <div class="kicker">Evaluation</div>
+    <h2>Scorecard</h2>
+    <p>Six dimensions, each rated on five points. The ratings are my judgment, read against what I would expect from a careful senior engineer working with an AI pair. The evidence comes from the transcript and git history.</p>
+
+    <div class="score">
+      <div class="score-head"><h3>Reasoning</h3><span class="meter" aria-label="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><span>4 / 5</span></span></div>
+      <p class="lede">Strong design reasoning, uneven factual recall underneath it.</p>
+      <div class="cols">
+        <div class="good"><h5>Strengths</h5><ul>
+          <li>It picked Caddy for structural reasons: an admin API that validates and atomically applies a full JSON config fits validate-then-apply and rollback directly, and Traefik has no native OIDC.</li>
+          <li>When we embedded the runtime, it saw that the checksum stops being a trust anchor and the app's code signature becomes one, and it kept minisign only for artifacts fetched over the network.</li>
+          <li>It traced certificate failures behind NAT to HTTP-01 against an unreachable port, then made DNS-01 the default whenever a DNS provider is configured.</li>
+          <li>It defined rollback semantics so that a crash outside the soak window promotes the config instead of thrashing.</li>
+        </ul></div>
+        <div class="bad"><h5>Weaknesses</h5><ul>
+          <li>It concluded that <code>DispatchSource</code> signal handlers were "unreliable" without spotting the documented requirement to ignore the signal first. It also stated the opposite rule with confidence.</li>
+          <li>It took four build attempts to find the Swift name of the <code>sigaction</code> handler field.</li>
+          <li>The reasoning was verbose: about 1M characters in total, single blocks up to 38k, with visible "no wait —" loops.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="score">
+      <div class="score-head"><h3>Prompt adherence</h3><span class="meter" aria-label="4.5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="half"></i><span>4.5 / 5</span></span></div>
+      <p class="lede">Hard constraints held for six hours, and orders were followed literally.</p>
+      <div class="cols">
+        <div class="good"><h5>Strengths</h5><ul>
+          <li>Every standing constraint held: no third-party data path, zero third-party Swift dependencies (it noted that Swift Charts is a system framework), one config per machine, and Kubernetes out of scope.</li>
+          <li>It followed sequencing exactly: "kill them, and proceed with bug-fix, then m6" and "Do keychain secrets, then M7."</li>
+          <li>It handled the Cloudflare token carefully. It read the token in subshells and never echoed it, printed only the length and masked character classes while diagnosing, asked me not to paste it into chat, and moved the live token into the Keychain.</li>
+          <li>It treated the spec as the source of truth and wrote every decision back to it (0.1.0 → 0.3.0).</li>
+        </ul></div>
+        <div class="bad"><h5>Weaknesses</h5><ul>
+          <li>It treated my first redirect request as a design discussion: it planned out loud and stopped without building anything.</li>
+          <li>Its first redirect demo bound to <code>:80</code> without asking how my router forwards ports.</li>
+          <li>After I approved killing two orphaned processes, it killed later orphans without asking again. That was reasonable, but the scope grew without my noticing.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="score">
+      <div class="score-head"><h3>Thinking through work items</h3><span class="meter" aria-label="4.5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="half"></i><span>4.5 / 5</span></span></div>
+      <p class="lede">Probes first, then code, then an honest report.</p>
+      <div class="cols">
+        <div class="good"><h5>Strengths</h5><ul>
+          <li>Probing was a habit. It ran <code>caddy adapt</code> and <code>validate</code> to learn real JSON shapes before writing renderers, and found that health durations are integer nanoseconds, load balancing uses <code>policy</code>, and 2.11 rejects <code>status_codes</code>.</li>
+          <li>It isolated bugs with throwaway packages: a Cloudflare decode probe, a Keychain probe, and a 500-way concurrent stress test for the crash fix.</li>
+          <li>It flagged gaps instead of faking them: live issuance marked <em>partial</em>, "no live login test yet," notarization blocked for lack of a Developer ID.</li>
+        </ul></div>
+        <div class="bad"><h5>Weaknesses</h5><ul>
+          <li>Validation was not the same as behavior. M4 auth passed validation against the binary, but the live login flow later needed four fixes.</li>
+          <li>A <code>try?</code> on config load in M1 silently re-seeded over the real config on any error. That wiped a live config the next day.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="score">
+      <div class="score-head"><h3>Adapting to complexity and issues</h3><span class="meter" aria-label="4 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><span>4 / 5</span></span></div>
+      <p class="lede">Absorbed pivots cleanly and treated live failures as signal. Occasionally lost track of the state of the world.</p>
+      <div class="cols">
+        <div class="good"><h5>Strengths</h5><ul>
+          <li>Mid-plan pivots landed without drama: the embedded runtime (spec, installer, UI, and tests in about 3 minutes), my Squarespace-to-Cloudflare move (it explained registrar vs. DNS provider and put live tests on the backlog), and my router's WAN 80 → 8080 forward.</li>
+          <li>When live testing found orphaned Caddy processes piling up on shared ports, it noticed they were also corrupting its own metrics checks. It traced the root cause and fixed it with PID-file adoption plus an executable-path check.</li>
+          <li>It caught its own regressions: it reverted a "lenient" decoder that broke the build, and fixed tests that were writing to the live PID file.</li>
+        </ul></div>
+        <div class="bad"><h5>Weaknesses</h5><ul>
+          <li>It called a stray Caddy process "our child process." It was an orphan, one of four found later.</li>
+          <li>It told me the port editor had been added "in the previous turn" when it had written it moments earlier in the same turn.</li>
+          <li>Its ACME probing tripped Let's Encrypt's failed-authorization rate limit for <code>lab4t.xyz</code>. It did disclose this.</li>
+        </ul></div>
+      </div>
+    </div>
+
+    <div class="score">
+      <div class="score-head"><h3>Steering required</h3><span class="meter" aria-label="4.5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="half"></i><span>4.5 / 5 (light)</span></span></div>
+      <p class="lede">Most of my messages carried facts or decisions, not corrections.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Kind of message</th><th>Count</th><th>Examples</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Go-ahead</td><td class="num">7</td><td>"Let's kick off M1", "Let's do M2", "Do keychain secrets, then M7"</td></tr>
+            <tr><td class="k">New feature or scope</td><td class="num">8</td><td>The original brief, embedding the runtime, activity visibility, the redirect listener, metrics, multi-Caddy Doctor, rename and icon, syncing the spec</td></tr>
+            <tr><td class="k">Context or decisions</td><td class="num">5</td><td>Answers to its risk notes, "one config per machine", the Squarespace domain, "Cloudflare transfer is complete", where the token lives</td></tr>
+            <tr><td class="k">Bugs from hands-on use</td><td class="num">5</td><td>Certificates failing behind NAT, commas in port fields (twice), a stale Enable button, no response from the backend, the Doctor crash</td></tr>
+            <tr><td class="k">Corrective</td><td class="num">4</td><td>Clarifying the redirect shape, "specify the port, not 80", and "Continue?" twice after stalls</td></tr>
+            <tr><td class="k">Utility or question</td><td class="num">2</td><td>"Open SPEC.md in VSCodium", "Does Caddy have an admin UI?"</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Three harness notifications are excluded: two background-process completions and one context-compaction marker. The model correctly read the late process notifications as stale and took no action on them.</p>
+    </div>
+
+    <div class="score">
+      <div class="score-head"><h3>General performance characteristics</h3><span class="meter" aria-label="3.5 of 5"><i class="on"></i><i class="on"></i><i class="on"></i><i class="half"></i><i></i><span>3.5 / 5</span></span></div>
+      <p class="lede">Fast enough to stay in flow. The rough edges are loop reliability and context.</p>
+      <ul class="list">
+        <li><strong>Throughput:</strong> roughly 74 tokens/s on long generations, estimated from wall-clock gaps, so it is a lower bound. The median time from a tool result to the model's next action was <strong>4.9 s</strong> (p90 21.5 s).</li>
+        <li><strong>Volume:</strong> about 2.45M characters generated (~600k tokens), about 1M of it reasoning. The model read 1.3M characters of tool output.</li>
+        <li><strong>Build and test churn:</strong> 30 successful builds and 18 failed ones. Of 39 test runs, 12 failed, and all were green before the commit. Most failures were Swift 6 strict-concurrency or API-signature mistakes, fixed in one to four tries.</li>
+        <li><strong>Context:</strong> two automatic compactions in six hours. The compaction summaries were high-fidelity, with decisions, my words quoted verbatim, and an explicit list of unverified hypotheses. Work continued without regressing.</li>
+        <li><strong>Loop stalls:</strong> three times a turn ended with reasoning text delivered as the reply and no tool call. This is probably an interaction between the model and the harness's reasoning parser. Each cost a nudge and a few minutes.</li>
+        <li><strong>Cost and privacy:</strong> zero marginal cost. Nothing left the machine except deliberate web searches and the ACME and Cloudflare calls the app itself needs.</li>
+      </ul>
+      <div class="figure">
+        <div class="ft">Where the 1,060 tool calls went</div>
+        <div class="fs">Shell and surgical patches dominate. Web search was used only nine times.</div>
+        <div class="bars" id="toolbars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="moments">
+    <div class="kicker">Case studies</div>
+    <h2>Five moments that tell the story</h2>
+
+    <div class="moment">
+      <h4>1 · The live test that paid for itself</h4>
+      <p>Unit tests and <code>caddy validate</code> passed for M3, and the model still marked the milestone <em>partial</em> because it had not seen a certificate issued. Once Cloudflare was set up, it ran a real DNS-01 issuance against Let's Encrypt staging. The run caught a bug no static check could: the renderer emitted <code>automatic_https.disable</code> on every automatic-HTTPS listener, which silently turned off the entire ACME lifecycle. It fixed the bug and added a test asserting the flag is absent.</p>
+    </div>
+
+    <div class="moment">
+      <h4>2 · The signal-handler detour</h4>
+      <p>Quitting the app left Caddy running. The model wrote three probe programs to test <code>DispatchSource</code> signal handling. In each one, the process died with "Terminated: 15" before the handler could run. It never set the signal to <code>SIG_IGN</code>, which is the documented prerequisite. Its reasoning even claimed the opposite, along with a mistaken belief about how <code>RunLoop</code> drains the main queue. It concluded the API was unreliable and switched to raw <code>sigaction</code>, which needed four compile attempts. The fix works and the diagnosis was wrong. This is the clearest knowledge-depth gap in the session, and also the clearest example of the probing habit saving the outcome.</p>
+    </div>
+
+    <div class="moment">
+      <h4>3 · Asking before killing, then checking the parent</h4>
+      <p>During the certificate E2E, it found two orphaned Caddy processes serving what looked like my real configuration. It stopped and asked whether they were safe to kill. After I said yes, it found three more. Before acting it checked each process's parent. Two had been reparented to launchd and were true orphans. The third belonged to the running app, and it left that one alone. The root-cause fix, and later a Doctor check that finds and terminates stray processes, came out of this thread.</p>
+    </div>
+
+    <div class="moment">
+      <h4>4 · A crash it wrote, then fixed properly</h4>
+      <p>The Doctor's TCP reachability check resumed a Swift <code>CheckedContinuation</code> twice under certain race orderings, which crashed the UI. The model went straight to the crash report in <code>DiagnosticReports</code>, identified the trap, and mapped out both double-resume paths. Then it stalled twice mid-analysis and needed two "Continue?" nudges. The final fix sent every path through a single at-most-once guard. It verified the fix with a 500-way concurrent stress test covering all four race orderings, not with a rebuild-and-hope.</p>
+    </div>
+
+    <div class="moment warn">
+      <h4>5 · The bugs that got away</h4>
+      <p>Two classes of defect survived the session and turned up in later use. <strong>Auth:</strong> M4 was reported as done with 62 passing tests, and the model correctly noted that no live login had been attempted. When I tried one, it took four fixes: protected routes rendered the portal handler (404), the redirect URL was blanked, the portal route missed <code>/oauth2/*</code>, and every login got a guest role (403). <strong>Silent error handling:</strong> M1's <code>try? loadModel()</code> treated any load error as "no config" and seeded a starter config over the real one, which wiped a live configuration the next day. Both are the kind of thing a review pass at milestone boundaries should catch. Nothing in this session's loop played that role.</p>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="frontier">
+    <div class="kicker">Context</div>
+    <h2>How this compares with frontier models</h2>
+    <p>Here "frontier" means the strongest proprietary coding agents as of late 2026, running in their native harnesses. This comparison is qualitative: I did not run the same session twice. It reflects where, in this transcript, I would expect a frontier model to have behaved differently.</p>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>Dimension</th><th>Qwen4 35B-A3B in this session</th><th>Frontier models today</th><th>Gap</th></tr></thead>
+        <tbody>
+          <tr><td class="k">Planning and specs</td><td>Excellent. Spec, ADR, and milestone plan in minutes, and the spec stayed current.</td><td>Comparable.</td><td><span class="gap s">small</span></td></tr>
+          <tr><td class="k">Long-tail API recall</td><td>Gaps in signal handling, Swift's C-interop naming, Caddy and caddy-security JSON shapes, bridged by probing.</td><td>Usually recalled directly, then confirmed with a probe.</td><td><span class="gap m">medium</span></td></tr>
+          <tr><td class="k">Verification</td><td>Strong probe-then-code discipline, live E2E tests, honest gap reports.</td><td>Similar discipline. More likely to exercise the user-facing path, such as a mock-IdP login, without being asked.</td><td><span class="gap s">small–medium</span></td></tr>
+          <tr><td class="k">Agent-loop reliability</td><td>Three stalls where reasoning became the reply.</td><td>Rare in native harnesses.</td><td><span class="gap m">medium</span></td></tr>
+          <tr><td class="k">Self-model accuracy</td><td>Occasional misattribution: an orphan called its own child, same-turn work called "the previous turn."</td><td>Fewer slips, though not immune.</td><td><span class="gap s">small–medium</span></td></tr>
+          <tr><td class="k">Footgun avoidance</td><td>Swallowed errors with <code>try?</code> on a write path, and a continuation double-resume.</td><td>Still write these sometimes, but catch them more often in self-review.</td><td><span class="gap m">medium</span></td></tr>
+          <tr><td class="k">Context endurance</td><td>Two compactions in six hours, each with a high-quality summary.</td><td>Much larger windows, so fewer compactions for a session this size.</td><td><span class="gap m">medium</span></td></tr>
+          <tr><td class="k">Speed</td><td>About 74 tok/s locally, about 5 s median per action, tool calls mostly sequential.</td><td>Similar per-token speed. More parallel tool use and sub-agents.</td><td><span class="gap s">small–medium</span></td></tr>
+          <tr><td class="k">Cost and privacy</td><td>Free at the margin. Code, logs, and tokens stay on the machine.</td><td>Metered, and the code and context leave the machine.</td><td><span class="gap w">local wins</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>The main difference is not capability on this kind of work. It is knowledge density and reliability at the edges.</strong> A model with 3B active parameters does not carry as much long-tail API knowledge as a frontier model, and it made up for that by probing, which a good harness makes cheap. Probing cost time but rarely cost correctness. A frontier model would most likely have saved time on the signal handling, the caddy-security wiring, and the auth flow. It would most likely have saved real pain by catching the <code>try?</code> and the auth handler wiring before they reached a live system.</p>
+    <p>On the other side: a spec-driven, multi-milestone build with live TLS, DNS, and Keychain integration, done in one sitting with 4 corrections in 31 messages, is behavior that would have looked frontier-only not long ago. As I wrote mid-session:</p>
+    <blockquote>"Killer spec! I'm in awe at a 35B model being able to draft this with me."<cite>— me, 11:44, before M0</cite></blockquote>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="takeaways">
+    <div class="kicker">Takeaways</div>
+    <h2>What I'd do next time</h2>
+    <ul class="list">
+      <li><strong>Add one live acceptance test per milestone that goes through the user's path,</strong> such as a login against a mock IdP or a restart with a corrupt config file. "Validates against the binary" was the session's blind spot.</li>
+      <li><strong>Review at milestone boundaries.</strong> A second pass by a frontier model or another local model, aimed at error handling and concurrency, would have caught both bugs that got away, for less effort than recovering a wiped config.</li>
+      <li><strong>Fix the stall in the harness.</strong> A turn that ends with no tool call and no user-facing summary should trigger an automatic continue instead of waiting for me to type "Continue?"</li>
+      <li><strong>Keep the probing.</strong> It was the most valuable habit in the session. It turned a mid-sized model's knowledge gaps into short detours instead of shipped bugs.</li>
+      <li><strong>Lean on memory.</strong> Hindsight let the model follow my conventions from the first command. That is a large part of why so little steering was needed.</li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ -->
+  <section id="method">
+    <div class="kicker">Method and caveats</div>
+    <h2>How this was put together</h2>
+    <ul class="list">
+      <li><strong>Sources:</strong> the full Hermes session export (2,026 messages: 34 user-role, 932 assistant, 1,060 tool results) and the <code>mac-gateway</code> git history. The 28 in-session commits form the timeline. Later commits were used only to check what held up.</li>
+      <li><strong>Timestamps:</strong> Hermes rewrote message timestamps inside one compacted region, so milestone times come from commit times.</li>
+      <li><strong>Throughput:</strong> the export has no token counts. Speeds are estimated as characters ÷ 4 over the wall-clock gap between a tool result and the next action. That gap includes prompt processing, so read the numbers as lower bounds.</li>
+      <li><strong>Ratings:</strong> qualitative judgments, not benchmark scores.</li>
+      <li><strong>Disclosure:</strong> I prepared this review with help from Claude, a frontier model that read the entire export and git history. A frontier model grading an open-weight one has an obvious angle, so weigh the comparison section accordingly. Everything above is tied to a specific message, tool result, or commit.</li>
+    </ul>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap">
+    <span>lab4t.xyz · <a href="../">Analysis</a> · <a href="../../macaddy/">Macaddy</a></span>
+    <span class="sp">honest notes on self-hosted AI</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---- passing-tests step chart (milestone commits, 5 Dec 2026) ----
+  var pts = [
+    ["11:31",0,"Spec","SPEC.md + ADR-0001 written"],
+    ["12:02",16,"M1","Runtime supervision, config engine, one-click enable"],
+    ["12:06",17,"","Embedded runtime in app bundle"],
+    ["12:23",33,"M2","Route features + automatic rollback"],
+    ["12:33",47,"M3","TLS/ACME, DNS-01 providers"],
+    ["13:10",62,"M4","OIDC auth via caddy-security"],
+    ["14:47",72,"M5","Runtime updater + activity feed"],
+    ["14:53",74,"","Live TLS + watchdog E2E"],
+    ["15:32",80,"M6","DDNS, live Cloudflare E2E"],
+    ["15:44",92,"A-7","Keychain-backed secrets"],
+    ["15:54",117,"M7","Doctor + metrics parser"],
+    ["16:16",127,"L-2","Redirect listener"],
+    ["16:55",137,"Metrics","Per-route metrics panel + orphan adoption"],
+    ["17:16",145,"Doctor","Multi-Caddy detection + correction"]
+  ];
+  var commits = ["11:46","11:49","12:02","12:02","12:06","12:23","12:33","12:33","12:48","13:10","14:47","14:53","15:14","15:14","15:25","15:32","15:44","15:54","16:03","16:16","16:20","16:23","16:40","16:55","17:02","17:16","17:25","17:28"];
+  var W=860,L=44,R=840,T=24,B=246,t0=11*60,t1=17*60+40,yMax=160;
+  function m(s){var p=s.split(":");return (+p[0])*60+(+p[1]);}
+  function x(s){return L+(m(s)-t0)/(t1-t0)*(R-L);}
+  function y(v){return B-v/yMax*(B-T);}
+  var NS="http://www.w3.org/2000/svg", svg=document.getElementById("progress-svg");
+  function el(n,a,txt){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e;}
+  // break band
+  el("rect",{x:x("13:10"),y:T,width:x("14:41")-x("13:10"),height:B-T,fill:"rgba(167,182,198,.05)"});
+  el("text",{x:(x("13:10")+x("14:41"))/2,y:T+14,"text-anchor":"middle"},"break");
+  // grid + y labels
+  [0,50,100,150].forEach(function(v){el("line",{x1:L,x2:R,y1:y(v),y2:y(v),"class":"grid"});el("text",{x:L-8,y:y(v)+4,"text-anchor":"end"},v);});
+  // x labels
+  ["11:00","12:00","13:00","14:00","15:00","16:00","17:00"].forEach(function(s){el("text",{x:x(s),y:B+40,"text-anchor":"middle"},s);});
+  // commit ticks
+  commits.forEach(function(s){el("line",{x1:x(s),x2:x(s),y1:B+10,y2:B+20,stroke:"rgba(79,184,174,.7)","stroke-width":2,"stroke-linecap":"round"});});
+  // step path
+  var d="M"+x(pts[0][0])+","+y(pts[0][1]);
+  for(var i=1;i<pts.length;i++){d+=" H"+x(pts[i][0])+" V"+y(pts[i][1]);}
+  d+=" H"+x("17:28");
+  el("path",{d:d,fill:"none",stroke:"#E8B04B","stroke-width":2,"stroke-linejoin":"round"});
+  // points, labels, hit targets
+  var tip=document.getElementById("tip"), fig=document.getElementById("fig-progress");
+  pts.forEach(function(p){
+    var cx=x(p[0]),cy=y(p[1]);
+    el("circle",{cx:cx,cy:cy,r:4.5,fill:"#E8B04B",stroke:"#101B30","stroke-width":2});
+    if(p[2]) el("text",{x:cx,y:cy-11,"text-anchor":"middle","class":"lbl"},p[2]);
+    var h=el("circle",{cx:cx,cy:cy,r:12,"class":"hit"});
+    function show(){
+      tip.innerHTML="<b>"+p[0]+" · "+p[1]+" tests</b>"+p[3];
+      var r=svg.getBoundingClientRect(),f=fig.getBoundingClientRect(),s=r.width/W;
+      var left=r.left-f.left+cx*s+12, top=r.top-f.top+cy*s-10;
+      if(left+240>f.width) left=r.left-f.left+cx*s-250;
+      tip.style.left=left+"px"; tip.style.top=top+"px"; tip.style.opacity=1;
+    }
+    h.addEventListener("mouseenter",show); h.addEventListener("click",show);
+    h.addEventListener("mouseleave",function(){tip.style.opacity=0;});
+  });
+
+  // ---- tool-call mix ----
+  var tools=[["terminal (shell)",413],["patch (edit)",367],["write_file",108],["read_file",96],["execute_code (python)",61],["web_search / extract",10],["vision_analyze",3],["skill_view",2]];
+  var box=document.getElementById("toolbars"), max=tools[0][1];
+  tools.forEach(function(t){
+    var row=document.createElement("div"); row.className="row";
+    var tt=t[0]+": "+t[1]+" calls ("+(t[1]/1060*100).toFixed(1)+"%)";
+    row.innerHTML='<span class="bn" title="'+tt+'">'+t[0]+'</span><span class="bt" title="'+tt+'" style="width:'+(t[1]/max*100)+'%"></span><span class="bv" title="'+tt+'">'+t[1]+'</span>';
+    box.appendChild(row);
+  });
+})();
+</script>
+</body>
+</html>

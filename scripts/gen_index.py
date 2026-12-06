@@ -22,6 +22,10 @@ Manifest `about` block (all optional):
             body: "Paragraph text."
         hardware: "One-line infrastructure summary."
 
+Each source lands in an index section by its manifest `section` field:
+"projects" (default) renders under "Things I've built"; "analysis" renders
+under its own Analysis section, which is omitted when no source uses it.
+
 site.json shape (all fields optional):
     {
       "title": "Macaddy",
@@ -222,7 +226,7 @@ PAGE = """<!DOCTYPE html>
     </div>
   </div>
 </section>
-
+{analysis_html}
 <footer>
   <div class="wrap foot">
     <span>{title} — a home lab, fronted by Macaddy.</span>
@@ -361,14 +365,29 @@ def main() -> None:
     intro = (site.get("about") or {}).get("intro")
     intro_html = (f'<p class="intro">{html.escape(intro)}</p>' if intro else "")
 
-    cards = []
+    cards, analysis_cards = [], []
     for e in entries:
         meta = e.get("meta") or {}
         name = meta.get("title") or e["name"]
         desc = meta.get("description") or "No description — add site.json to the source."
         href = meta.get("href") or e["url"]
-        cards.append(CARD.format(href=html.escape(href), name=html.escape(name),
-                                 desc=html.escape(desc)))
+        card = CARD.format(href=html.escape(href), name=html.escape(name),
+                           desc=html.escape(desc))
+        (analysis_cards if e.get("section") == "analysis" else cards).append(card)
+
+    analysis_html = ""
+    if analysis_cards:
+        analysis_html = f"""
+<section id="analysis">
+  <div class="wrap">
+    <div class="kicker">Analysis</div>
+    <h2>What the models really did</h2>
+    <div class="grid">
+{chr(10).join(analysis_cards)}
+    </div>
+  </div>
+</section>
+"""
 
     meta_desc = intro or subtitle
     out = os.path.join(args.staging, "index.html")
@@ -379,8 +398,10 @@ def main() -> None:
                             nav_html=build_nav(site, entries),
                             about_html=build_about(site),
                             cards="\n".join(cards),
+                            analysis_html=analysis_html,
                             meta_desc=html.escape(meta_desc)))
-    print(f"index  generated: {os.path.relpath(out)} ({len(entries)} projects)")
+    print(f"index  generated: {os.path.relpath(out)} ({len(cards)} projects, "
+          f"{len(analysis_cards)} analysis)")
 
 
 if __name__ == "__main__":

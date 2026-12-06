@@ -80,6 +80,7 @@ can sit behind OAuth while the public site stays open — no chart changes.
 
 ```
 sources.yaml        declarative manifest (the thing you edit)
+analysis/           in-repo analysis write-ups (synced as the `analysis` source, section: analysis)
 Containerfile       caddy base + COPY build/site/ /web/ + default Caddyfile
 Caddyfile           default standalone config (chart's ConfigMap wins)
 scripts/sync.py     manifest -> build/site/ consolidation + index generation

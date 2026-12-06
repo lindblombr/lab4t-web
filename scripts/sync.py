@@ -229,7 +229,8 @@ def main() -> None:
                     meta = json.load(f)
             except json.JSONDecodeError as e:
                 fail(f"source {name}: invalid site.json: {e}")
-        entries.append({"name": name, "url": f"{name}/", "meta": meta})
+        entries.append({"name": name, "url": f"{name}/", "meta": meta,
+                        "section": src.get("section") or "projects"})
 
     # Hand off to the index generator.
     gen = os.path.join(REPO_ROOT, "scripts", "gen_index.py")

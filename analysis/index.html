@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analysis — lab4t.xyz</title>
+<meta name="description" content="Honest analysis of what open weight, self-hosted models and agent harnesses can really do — session traces, code quality, decision-making.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0B1220; --bg-1:#101B30;
+    --ink:#E9EFF5; --ink-dim:#A7B6C6; --ink-faint:#6E8093;
+    --accent:#E8B04B; --accent-hi:#F5C86E; --teal:#4FB8AE;
+    --line:rgba(232,176,75,.16); --line-soft:rgba(167,182,198,.12);
+    --card:rgba(21,36,65,.66); --radius:16px;
+    --font-display:"Space Grotesk",system-ui,-apple-system,sans-serif;
+    --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:var(--font-body);background:var(--bg-0);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
+  .topline{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-soft)}
+  .topline .wrap{display:flex;align-items:center;height:56px}
+  .topline a{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-dim)}
+  .topline a:hover{color:var(--accent)}
+  .hero{position:relative;background:radial-gradient(1000px 460px at 85% -12%,rgba(79,184,174,.14),transparent 60%),linear-gradient(180deg,var(--bg-1) 0%,var(--bg-0) 85%);border-bottom:1px solid var(--line-soft)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,var(--accent) 0 30px,transparent 30px 62px);opacity:.28}
+  .hero .wrap{padding-top:64px;padding-bottom:52px}
+  .kicker{font-family:var(--font-mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:12px}
+  h1{font-family:var(--font-display);font-weight:700;font-size:clamp(2rem,4.4vw,2.8rem);line-height:1.1;letter-spacing:-.015em;margin-bottom:14px}
+  .sub{font-size:1.06rem;color:var(--ink-dim);max-width:42rem}
+  .list{padding:48px 0 72px;display:grid;gap:16px}
+  a.item{display:block;background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:22px 24px;transition:border-color .15s,transform .15s}
+  a.item:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .item .date{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-faint);letter-spacing:.08em}
+  .item h2{font-family:var(--font-display);font-size:1.25rem;font-weight:600;margin:6px 0 8px}
+  .item p{color:var(--ink-dim);font-size:.94rem}
+  .item .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .item .tags span{font-family:var(--font-mono);font-size:.68rem;color:var(--teal);border:1px solid rgba(79,184,174,.35);border-radius:999px;padding:2px 9px}
+  @media (max-width:760px){.wrap{padding:0 16px}.hero .wrap{padding-top:44px;padding-bottom:36px}}
+</style>
+</head>
+<body>
+<div class="topline"><div class="wrap"><a href="../">← lab4t.xyz</a></div></div>
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">Analysis</div>
+    <h1>Model &amp; harness analysis</h1>
+    <p class="sub">Reviews of real build sessions with open weight, self-hosted models: what they got right, where they needed help, and how they compare with frontier models.</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="list">
+    <a class="item" href="macaddy-build/">
+      <div class="date">5 DEC 2026 · SESSION REVIEW</div>
+      <h2>Macaddy: what a 35B open-weight model built in one afternoon</h2>
+      <p>Qwen4 35B-A3B on oMLX, driven through Hermes with Hindsight memory, went from a prose brief to a shipped reverse proxy manager in about 4.5 hours. This review covers reasoning, prompt adherence, steering, performance, and the gap to frontier models.</p>
+      <div class="tags"><span>qwen4-35b-a3b</span><span>hermes</span><span>hindsight</span><span>swiftui</span><span>caddy</span></div>
+    </a>
+  </div>
+</main>
+</body>
+</html>

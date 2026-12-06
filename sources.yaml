@@ -11,6 +11,7 @@
 #   include   (optional) glob filters, e.g. ["*.html", "assets/**"]
 #   exclude   (optional) glob filters to skip (in addition to .git/.build/node_modules)
 #   optional  (optional) true = skip with a warning if path is missing
+#   section   (optional) index section for the card: "projects" (default) or "analysis"
 #
 # Per-project index metadata (optional): drop a site.json in the source dir:
 #   {"title": "Macaddy", "description": "...", "href": "macaddy/", "icon": "..."}
@@ -29,9 +30,10 @@ site:
           href: "tme/"
     - title: "Analysis"
       children:
-        - title: "Model & harness analysis"
-          href: "#analysis"
-          note: "coming soon"
+        - title: "All analysis"
+          href: "analysis/"
+        - title: "Macaddy: a 35B model builds an app"
+          href: "analysis/macaddy-build/"
     - title: "Blog"
       children:
         - title: "Posts"
@@ -79,6 +81,12 @@ sources:
   - name: gameslop
     path: ../gameslop/site
     include: ["*.html", "assets/**", "*/*.html", "*/*.png"]
+
+  # Analysis write-ups live in this repo (analysis/<slug>/index.html).
+  - name: analysis
+    path: analysis
+    include: ["*.html", "*/*.html", "*/assets/**"]
+    section: analysis
 
   # More examples as projects grow web content:
   # - name: hindsight

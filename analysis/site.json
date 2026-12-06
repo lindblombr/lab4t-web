@@ -1,0 +1,5 @@
+{
+  "title": "Macaddy: what a 35B open-weight model built in one afternoon",
+  "description": "Session review: Qwen4 35B-A3B on oMLX, driven through Hermes with Hindsight memory, built a reverse proxy manager in about 4.5 hours. Reasoning, prompt adherence, steering, and the gap to frontier models.",
+  "href": "analysis/macaddy-build/"
+}
