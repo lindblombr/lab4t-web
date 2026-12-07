@@ -10,7 +10,7 @@
 # -- The layered site image (Caddy + content). Build/load it with the
 # Makefile (`make image TAG=vX && make load TAG=vX`); `make install` sets
 # this from the same TAG so the two can never drift.
-image: lab4t-web:v10
+image: lab4t-web:v14
 
 # -- Pull policy. The image is staged on the nodes with kiac, so it is
 # present locally; IfNotPresent uses it without a registry round trip.

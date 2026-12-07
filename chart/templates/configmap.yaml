@@ -18,6 +18,13 @@ data:
     :{{ .Values.service.port }} {
         root * {{ .Values.docRoot }}
         file_server
+        # Cache policy: HTML must revalidate (browsers were heuristically
+        # caching stale product pages across deploys); hashed/immutable
+        # assets can be cached hard. `must-revalidate` + short max-age keeps
+        # deploys visible immediately while still allowing conditional GETs.
+        header / {
+            Cache-Control "public, max-age=300, must-revalidate"
+        }
     {{- with .Values.extraCaddyfile }}
     {{ . | indent 4 }}
     {{- end }}
