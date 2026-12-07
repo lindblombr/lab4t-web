@@ -3,7 +3,7 @@
 These rules apply to ANY agent operating in this repository. They conform to
 the lab4t governance standard defined in `SPEC.md` Part II (§7).
 
-## Governance (from SPEC.md §7 — the fleet standard)
+## Governance (from SPEC.md §7 — the fleet standard, GOV-1..GOV-23)
 
 1. **SPEC.md is the governing document** — for this repo AND for every lab4t
    project. Material changes update it in the same change set. Implementation
@@ -46,6 +46,18 @@ container exec kiac-dev-control-plane sh -c 'export KUBECONFIG=/etc/kubernetes/a
    local is a fast-forward of remote (surface divergence explicitly), nothing
    sensitive in the pushed history. Deploy (step 7) is a separate confirmation
    loop and does not replace the push.
+
+10. **GitHub-native development flow (GOV-18..23).** Changes to this repo
+    (and every project repo) flow through GitHub issues + PRs once the PAT is
+    wired — not direct pushes (bootstrap-only until then): issue first
+    (`lindblombr/lab4t-web`), branch tied to the issue, PR with `Closes #<n>`,
+    human reviews and merges (agents never self-merge without explicit
+    approval), then downstream steps run (product page / releases / formula /
+    site deploy with confirmation). New project repos are created only after
+    prompting the human for the name and getting confirmation. The PAT is held
+    by the human and never committed, echoed, or written to any file; without
+    auth, prepare the branch + PR content locally and report — never fake the
+    flow.
 
 ## Repo-specific
 

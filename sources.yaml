@@ -24,16 +24,10 @@ site:
       children:
         - title: "Macaddy"
           href: "macaddy/"
-        - title: "Macaddy releases"
-          href: "macaddy/releases/"
         - title: "Keelog"
           href: "keelog/"
-        - title: "Keelog releases"
-          href: "keelog/releases/"
         - title: "Teach Me Everything"
           href: "tme/"
-        - title: "TME releases"
-          href: "tme/releases/"
     - title: "Analysis"
       children:
         - title: "All analysis"
@@ -49,8 +43,6 @@ site:
       children:
         - title: "Gameslop — all games"
           href: "gameslop/"
-        - title: "Gameslop releases"
-          href: "gameslop/releases/"
         - title: "Sleigher"
           href: "gameslop/sleigher/"
         - title: "Void Runner"

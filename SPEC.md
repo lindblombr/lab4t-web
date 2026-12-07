@@ -1,6 +1,6 @@
 # lab4t-web — Specification & Site Governance Standard
 
-**Version:** 1.1.0
+**Version:** 1.2.0
 **Date:** 2026-12-06
 **Status:** Active — this document is the governing standard for every lab4t
 project (lab4t-web itself, macaddy, keelog, teach-me-everything, gameslop).
@@ -153,6 +153,29 @@ requirement → test) rather than just human-readable.
 | ID | Level | Requirement |
 |---|---|---|
 | GOV-17 | MUST | Pushing to origin is the final step of every change set in every project repo. Before pushing, agents verify: remote is reachable, local branch is a fast-forward of the remote (or the divergence is explicitly surfaced), and nothing sensitive (secrets, session artifacts) is in the pushed history. Where the user requires per-push confirmation, ask per repo. |
+
+## 7.5c GitHub-native development flow (requirement 12, added 2026-12-06)
+
+Changes to project repositories flow through GitHub issues and pull requests.
+Direct pushes to `main` are reserved for the bootstrap period (before the PAT
+is wired) and for user-approved exceptions.
+
+| ID | Level | Requirement |
+|---|---|---|
+| GOV-18 | MUST | Every change set starts as specified work: the SPEC change (if material) comes first, then a **GitHub issue** on the project's repository describing the change — problem, approach, acceptance criteria. The issue is the unit of work; implementation branches reference it. |
+| GOV-19 | MUST | New projects start with a GitHub repository. The agent prompts the human for the repository name and gets explicit confirmation BEFORE creating it (`gh repo create lindblombr/<name>`). No repo is created without a confirmed name. |
+| GOV-20 | MUST | Implementation happens on a branch tied to the issue (`issue-<n>-<slug>` or `<slug>`), and the change is submitted as a **pull request** that references the issue (`Closes #<n>`). PR body: summary of the change, spec references (requirement IDs), test/verification evidence, and deploy notes if product-facing. |
+| GOV-21 | MUST | The human reviews and merges PRs (or explicitly approves a merge). Agents never merge their own PRs without explicit approval; "ready for review" is the agent's stopping point. |
+| GOV-22 | MUST | After merge, the standard downstream steps run in order: product page + releases updates (if product-facing) → Homebrew formula update (if build shape changed) → lab4t-web site deploy (with confirmation per GOV-10). The merged PR is the push-to-origin event; no separate direct push needed. |
+| GOV-23 | MUST | GitHub authentication uses a PAT held by the human (`gh auth login` with the PAT, or `GH_TOKEN` in the environment). The token is never committed, echoed, or written to any file in any repo. If no auth is available, the agent prepares the branch + PR content locally and reports what would be pushed — it does not fake the flow. |
+
+### Flow summary
+
+```
+spec change (if material)  →  GitHub issue  →  branch  →  implementation
+      →  tests/verification  →  PR (Closes #n)  →  human review  →  merge
+      →  downstream: product page / releases / formula / site deploy (confirm)
+```
 
 ## 7.6 Fleet-wide conventions
 
