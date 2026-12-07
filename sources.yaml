@@ -39,6 +39,10 @@ site:
         - title: "Posts"
           href: "#blog"
           note: "coming soon"
+    - title: "Process"
+      children:
+        - title: "Process & governance"
+          href: "process/"
     - title: "Games"
       children:
         - title: "Gameslop — all games"
@@ -87,6 +91,12 @@ sources:
     path: analysis
     include: ["*.html", "*/*.html", "*/assets/**"]
     section: analysis
+
+  # Process & governance page — nav-linked, not an index card (section: pages).
+  - name: process
+    path: process
+    include: ["*.html", "assets/**"]
+    section: pages
 
   # More examples as projects grow web content:
   # - name: hindsight

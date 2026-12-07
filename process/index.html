@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Process &amp; Governance — lab4t.xyz</title>
+<meta name="description" content="How lab4t projects are built: spec-first development, GitHub-native change flow, agent rules, Homebrew distribution, and deploy discipline — the lab4t SPEC standard and governance framework.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#0B1220; --bg-1:#101B30; --bg-2:#152441;
+    --ink:#E9EFF5; --ink-dim:#A7B6C6; --ink-faint:#6E8093;
+    --accent:#E8B04B; --accent-hi:#F5C86E; --teal:#4FB8AE; --rose:#E07A6B;
+    --line:rgba(232,176,75,.16); --line-soft:rgba(167,182,198,.12);
+    --card:rgba(21,36,65,.66); --radius:16px;
+    --font-display:"Space Grotesk",system-ui,-apple-system,sans-serif;
+    --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{font-family:var(--font-body);background:var(--bg-0);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  ::selection{background:var(--accent);color:#141005}
+  a{color:var(--accent-hi);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--font-mono);font-size:.86em;background:rgba(167,182,198,.10);border:1px solid var(--line-soft);border-radius:5px;padding:1px 5px;color:var(--ink);overflow-wrap:anywhere}
+  .wrap{max-width:900px;margin:0 auto;padding:0 24px}
+
+  .topline{position:sticky;top:0;z-index:50;background:rgba(11,18,32,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line-soft)}
+  .topline .wrap{display:flex;align-items:center;height:56px;gap:20px}
+  .topline a{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-dim)}
+  .topline a:hover{color:var(--accent);text-decoration:none}
+  .topline .sp{margin-left:auto;font-family:var(--font-mono);font-size:.74rem;color:var(--ink-faint);letter-spacing:.12em;text-transform:uppercase}
+
+  .hero{position:relative;background:radial-gradient(1000px 460px at 85% -12%,rgba(79,184,174,.14),transparent 60%),radial-gradient(820px 420px at 4% 6%,rgba(232,176,75,.10),transparent 55%),linear-gradient(180deg,var(--bg-1) 0%,var(--bg-0) 85%);border-bottom:1px solid var(--line-soft)}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:repeating-linear-gradient(90deg,var(--accent) 0 30px,transparent 30px 62px);opacity:.28}
+  .hero .wrap{padding-top:64px;padding-bottom:52px}
+  .kicker{font-family:var(--font-mono);font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:12px}
+  h1{font-family:var(--font-display);font-weight:700;font-size:clamp(2rem,4.4vw,2.8rem);line-height:1.1;letter-spacing:-.015em;margin-bottom:14px}
+  .sub{font-size:1.06rem;color:var(--ink-dim);max-width:44rem}
+
+  main section{padding:52px 0;border-bottom:1px solid var(--line-soft)}
+  main section:last-of-type{border-bottom:none}
+  .sec-kicker{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin-bottom:10px}
+  h2{font-family:var(--font-display);font-weight:600;font-size:1.55rem;letter-spacing:-.01em;margin-bottom:14px}
+  h3{font-family:var(--font-display);font-weight:600;font-size:1.08rem;margin:22px 0 8px;color:var(--accent-hi)}
+  p{margin-bottom:12px;color:var(--ink-dim)}
+  p strong,li strong{color:var(--ink)}
+  ul,ol{margin:0 0 14px 22px;color:var(--ink-dim)}
+  li{margin-bottom:6px}
+
+  .grid{display:grid;gap:14px;margin:18px 0}
+  .grid.two{grid-template-columns:1fr 1fr}
+  @media (max-width:760px){.grid.two{grid-template-columns:1fr}}
+  .cell{background:var(--card);border:1px solid var(--line-soft);border-radius:var(--radius);padding:18px 20px}
+  .cell h3{margin-top:0}
+  .cell p{font-size:.92rem;margin-bottom:0}
+  .cell .tag{display:inline-block;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);border:1px solid rgba(79,184,174,.35);border-radius:999px;padding:2px 9px;margin-bottom:10px}
+
+  .flow{background:var(--bg-2);border:1px solid var(--line-soft);border-radius:var(--radius);padding:22px 24px;font-family:var(--font-mono);font-size:.82rem;line-height:2;color:var(--ink-dim);overflow-x:auto;margin:18px 0}
+  .flow .step{color:var(--ink)}
+  .flow .arrow{color:var(--accent);padding:0 6px}
+  .flow .note{color:var(--ink-faint);font-size:.76rem}
+
+  table.gov{width:100%;border-collapse:collapse;margin:14px 0 18px;font-size:.88rem}
+  table.gov th{font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  table.gov td{padding:9px 10px;border-bottom:1px solid var(--line-soft);color:var(--ink-dim);vertical-align:top}
+  table.gov td.id{font-family:var(--font-mono);font-size:.78rem;color:var(--accent-hi);white-space:nowrap}
+  table.gov td.lvl{font-family:var(--font-mono);font-size:.72rem;color:var(--teal);white-space:nowrap}
+  table.gov tr:hover td{background:rgba(232,176,75,.04)}
+
+  .callout{background:var(--card);border:1px solid var(--line-soft);border-left:3px solid var(--teal);border-radius:12px;padding:16px 20px;margin:18px 0;font-size:.92rem;color:var(--ink-dim)}
+  .callout.warn{border-left-color:var(--rose)}
+  .callout strong{color:var(--ink)}
+
+  footer{padding:40px 0 56px;text-align:center}
+  footer .wrap{display:flex;flex-direction:column;gap:10px;align-items:center}
+  footer a{font-family:var(--font-mono);font-size:.8rem;color:var(--ink-dim)}
+  footer a:hover{color:var(--accent)}
+  footer .fine{font-family:var(--font-mono);font-size:.72rem;color:var(--ink-faint)}
+</style>
+</head>
+<body>
+<div class="topline"><div class="wrap"><a href="../">← lab4t.xyz</a><span class="sp">Process &amp; Governance</span></div></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="kicker">How things get built here</div>
+    <h1>One framework, from idea to shipped</h1>
+    <p class="sub">Every lab4t project — Macaddy, Keelog, Teach Me Everything, Gameslop, and this site itself — follows the same path: a specification first, a GitHub issue for each change, implementation on a branch, a human-reviewed pull request, and a verified deploy. This page describes that framework. It is a living document; the normative version is <code>SPEC.md</code> Part II in the <a href="https://github.com/lindblombr/lab4t-web" target="_blank" rel="noopener">lab4t-web repository</a>.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="why">
+  <div class="sec-kicker">Why a framework at all</div>
+  <h2>Agents are fast; discipline is the scarce resource</h2>
+  <p>These projects are built substantially by AI agents working alongside a human owner. That changes the failure modes: code can appear faster than anyone can review it, a well-meant change can silently contradict an earlier decision, and a session's context evaporates when it ends. A written framework is what keeps speed from becoming chaos:</p>
+  <div class="grid two">
+    <div class="cell">
+      <span class="tag">Traceability</span>
+      <h3>Every change points at something</h3>
+      <p>Commits reference requirement IDs; tests verify requirements; issues describe the work. You can always answer <em>why does this exist?</em> by walking spec → issue → PR → code.</p>
+    </div>
+    <div class="cell">
+      <span class="tag">Continuity</span>
+      <h3>Knowledge outlives sessions</h3>
+      <p>Decisions are recorded in a decision log with rationale and rejected alternatives. A new agent session — or a new human contributor — picks up where the last one stopped instead of relitigating settled questions.</p>
+    </div>
+    <div class="cell">
+      <span class="tag">Safety</span>
+      <h3>Destructive things need a gate</h3>
+      <p>Live systems are read-only until proven otherwise. Deploys, cluster changes, and pushes follow a confirm-first rule. The framework encodes the lessons that were learned the hard way, once.</p>
+    </div>
+    <div class="cell">
+      <span class="tag">Reusability</span>
+      <h3>The framework is not lab4t-specific</h3>
+      <p>Nothing here depends on the lab's hardware. The same standard — spec, issue, branch, PR, review, ship — works for any project, any team, human or agent. See <a href="#outside">using it outside the lab</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section id="flow">
+  <div class="sec-kicker">The change flow</div>
+  <h2>Idea → issue → branch → PR → merge → ship</h2>
+  <p>Every change set, material or small, moves through the same pipeline. The steps are deliberately boring; the discipline is in never skipping one.</p>
+  <div class="flow">
+    <span class="step">spec change</span> <span class="note">(if material)</span> <span class="arrow">→</span>
+    <span class="step">GitHub issue</span> <span class="arrow">→</span>
+    <span class="step">branch</span> <span class="arrow">→</span>
+    <span class="step">implementation</span> <span class="arrow">→</span>
+    <span class="step">tests / verification</span> <span class="arrow">→</span>
+    <span class="step">PR</span> <span class="note">(Closes&nbsp;#n)</span> <span class="arrow">→</span>
+    <span class="step">human review</span> <span class="arrow">→</span>
+    <span class="step">merge</span> <span class="arrow">→</span>
+    <span class="step">downstream</span> <span class="note">(product page · releases · formula · site deploy)</span>
+  </div>
+  <h3>The rules that make it work</h3>
+  <ul>
+    <li><strong>Issue first.</strong> The issue is the unit of work: problem, approach, acceptance criteria. Implementation branches reference it; PRs close it with <code>Closes #&lt;n&gt;</code>.</li>
+    <li><strong>New projects start with a confirmed repo name.</strong> No repository is created without the human confirming the name first.</li>
+    <li><strong>Humans merge.</strong> Agents prepare branches and PR content; <em>ready for review</em> is the agent's stopping point. Merges happen by human hand or explicit approval — never self-merged.</li>
+    <li><strong>Downstream steps run after merge, in order:</strong> product page and releases updates (if product-facing) → Homebrew formula update (if the build shape changed) → site image deploy (with confirmation).</li>
+    <li><strong>Push to origin is the final step</strong> of every change set, after verification — with a check that nothing sensitive rides along.</li>
+  </ul>
+</section>
+
+<section id="spec">
+  <div class="sec-kicker">Specification first</div>
+  <h2>The lab4t SPEC standard v1</h2>
+  <p>Every project starts with a <code>SPEC.md</code>, and the spec is kept current as part of every change set that materially changes behavior. The format was chosen because it works for both humans and agents: requirements have stable, grep-able IDs and RFC 2119 levels (<code>MUST</code> / <code>SHOULD</code> / <code>MAY</code>), so commits, tests, and checks can reference them directly.</p>
+  <h3>What a SPEC contains, in order</h3>
+  <ol>
+    <li><strong>Header block</strong> — version (semver), date, honest status, target platform.</li>
+    <li><strong>Vision &amp; scope</strong> — what the product is, and what it is not.</li>
+    <li><strong>Requirements tables</strong> — grouped by area; each row is <code>| ID | Level | Requirement |</code>. IDs are stable and area-prefixed (<code>VH-10</code>, <code>FR-7</code>, <code>GOV-1</code>), never reused; every MUST is verifiable by an automated test or a recorded acceptance run.</li>
+    <li><strong>Milestones table</strong> — scope and exit criteria per milestone, with honest status: DONE (with evidence), IN PROGRESS (with what remains), BLOCKED (with the blocker named).</li>
+    <li><strong>Decision log</strong> — numbered decisions with date and rationale, including rejected alternatives. Appended, never rewritten.</li>
+  </ol>
+  <div class="callout">
+    <strong>The core rule:</strong> code that contradicts the SPEC is a bug. Fix the code, or amend the SPEC in the same change set — never leave them diverged. A spec that drifts from reality is worse than no spec, because it lies with confidence.
+  </div>
+</section>
+
+<section id="product">
+  <div class="sec-kicker">Product surface</div>
+  <h2>Pages, releases, and source-first distribution</h2>
+  <p>Shipping code is half the job; making it findable and reproducible is the other half. Every project carries:</p>
+  <ul>
+    <li><strong>A product page</strong> in the lab4t design system, updated in the same change set as any noteworthy feature. Claims are grounded in what actually shipped — no advertising features that do not exist.</li>
+    <li><strong>A releases page</strong> beside it, entries grouped by Feature / Enhancement / Bug Fix / Security Fix, newest first, grounded in real commits. No invented version numbers or dates.</li>
+    <li><strong>A visible link to the source repository</strong> on every product page.</li>
+    <li><strong>Build from source — no binaries, ever.</strong> Product pages carry install instructions with prerequisites, real commands, and expected output. The recommended path is the lab's Homebrew tap:</li>
+  </ul>
+  <div class="flow">
+    brew tap lindblombr/homebrew &lt;url&gt;<br>
+    brew install --HEAD lindblombr/&lt;name&gt;
+  </div>
+  <p>Formulas are head-based (built from <code>main</code>), so ordinary content changes need no formula edit; a formula is touched when the project's <em>build shape</em> changes — new dependencies, renamed targets, moved bundle output.</p>
+</section>
+
+<section id="deploy">
+  <div class="sec-kicker">Deploy discipline</div>
+  <h2>Confirmed deploys, read-only live systems</h2>
+  <p>This lab runs real services on real hardware, so the framework treats state change as a gated operation:</p>
+  <ul>
+    <li><strong>A change set is not complete until it is deployed</strong> — product-facing changes ship through the site pipeline (<code>make sync</code> → image build → load → helm upgrade → live verification). A change set may pause at <em>ready to deploy</em>, with that state stated honestly.</li>
+    <li><strong>Deploys always require showing the exact commands and getting explicit confirmation first.</strong> Every time. The confirmation loop is part of completion, not an optional courtesy.</li>
+    <li><strong>Live systems are read-only until proven otherwise.</strong> Listing, getting, and logging are free. Any state change — container restarts, cluster operations, config applies — is shown and approved before it happens. This rule exists because it was earned: an unapproved restart once took down a running service.</li>
+  </ul>
+  <div class="callout warn">
+    <strong>Secrets never ride along.</strong> Credentials are never committed, echoed, or written into any repo; agent session artifacts are never checked in. Before every push: remote reachable, branch a fast-forward (or divergence surfaced), and nothing sensitive in the pushed history.
+  </div>
+</section>
+
+<section id="agents">
+  <div class="sec-kicker">Agent instructions</div>
+  <h2>AGENTS.md — the framework, machine-readable</h2>
+  <p>Every project repository carries an <code>AGENTS.md</code> that states this standard in operational terms: the project's real commands, paths, test gates, and the rules above. Any agent harness that opens a repo picks the framework up automatically — spec currency, product-page duty, releases duty, build-from-source, push-to-origin, Homebrew, and deploy-with-approval are all stated per project with concrete commands.</p>
+  <p>When the standard changes, every <code>AGENTS.md</code> changes with it. The standard is the source; the per-repo files are its projections.</p>
+</section>
+
+<section id="outside">
+  <div class="sec-kicker">Using this elsewhere</div>
+  <h2>The framework is portable on purpose</h2>
+  <p>Nothing in the framework depends on lab4t's hardware, network, or repositories. What it needs is: a spec format (the five-part SPEC above), a change flow (issue → branch → PR → human merge), product-page conventions, and the safety rules (confirm-first deploys, read-only live systems, secrets discipline).</p>
+  <p>The plan is to publish that as a standalone, reusable package — a small repository holding the standard, templates (<code>SPEC.md</code>, <code>AGENTS.md</code>, product page, releases page), and the agent-skill descriptions that let any agent work within it. Anyone could then adopt the framework for their own projects: point their agents at the package, and get the same traceability and discipline without rebuilding it. This page will link the package when it exists; the normative text lives in <code>lab4t-web/SPEC.md</code> Part II until then.</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../">← lab4t.xyz</a>
+    <span class="fine">Normative source: lab4t-web · SPEC.md Part II (the lab4t governance standard) · page reflects the framework as of December 2026</span>
+  </div>
+</footer>
+</body>
+</html>

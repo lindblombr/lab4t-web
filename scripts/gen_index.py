@@ -367,13 +367,18 @@ def main() -> None:
 
     cards, analysis_cards = [], []
     for e in entries:
+        section = e.get("section")
+        if section == "pages":
+            # Nav-only pages (e.g. process/governance): synced and linked from
+            # the sidebar nav, but not rendered as index cards.
+            continue
         meta = e.get("meta") or {}
         name = meta.get("title") or e["name"]
         desc = meta.get("description") or "No description — add site.json to the source."
         href = meta.get("href") or e["url"]
         card = CARD.format(href=html.escape(href), name=html.escape(name),
                            desc=html.escape(desc))
-        (analysis_cards if e.get("section") == "analysis" else cards).append(card)
+        (analysis_cards if section == "analysis" else cards).append(card)
 
     analysis_html = ""
     if analysis_cards:
