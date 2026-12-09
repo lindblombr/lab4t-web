@@ -1,0 +1,42 @@
+# lab4t-web publish pipeline — thin caller (lab4t-platform SPEC CI-4, decision 21).
+# Push to main -> reusable workflow in lindblombr/lab4t-platform@main:
+#   prebuild (clone sibling site sources + make sync) -> container build
+#   linux/arm64 -> push :vN + :sha-<short> to registry.lab4t.xyz -> open the
+#   bump PR against lab4t-platform (clusters/dev/apps/lab4t-web/image.yaml).
+# Merge of the bump PR = deploy confirmation (GOVMAP-2).
+#
+# Required repo secrets (Settings > Secrets and variables > Actions):
+#   ZOT_USER, ZOT_PASSWORD — zot API key pair created from the SSO'd registry UI (AUTH-2)
+#   PLATFORM_BUMP_PAT — fine-grained PAT scoped to lindblombr/lab4t-platform
+#                       (Contents: write, Pull requests: write), expiry set
+name: publish
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # CI-3 (decision 22): owner-owned repo; keep the explicit guard.
+    if: github.repository == 'lindblombr/lab4t-web'
+    uses: lindblombr/lab4t-platform/.github/workflows/publish.yml@main
+    with:
+      image: lab4t-web
+      containerfile: Containerfile
+      # build/site/ is gitignored staging that `make sync` generates from the
+      # sibling repos (sources.yaml paths are ../<repo>/...). Clone them
+      # shallow at their relative paths, then sync. Repo-specific build prep
+      # lives in the caller; the reusable workflow stays generic.
+      prebuild: |
+        set -eu
+        for r in mac-gateway keelog-swift teach-me-everything gameslop; do
+          [ -d "../$r" ] || git clone --depth 1 "https://github.com/lindblombr/$r.git" "../$r"
+        done
+        make sync
+    secrets:
+      ZOT_USER: ${{ secrets.ZOT_USER }}
+      ZOT_PASSWORD: ${{ secrets.ZOT_PASSWORD }}
+      PLATFORM_BUMP_PAT: ${{ secrets.PLATFORM_BUMP_PAT }}
