@@ -14,6 +14,10 @@ name: publish
 on:
   push:
     branches: [main]
+  # Manual trigger (Actions tab) so the first e2e run — and any retry after a
+  # fix — doesn't require an empty commit. Runs on main under the production
+  # environment gate, same as the push path (CI-5).
+  workflow_dispatch:
 
 permissions:
   contents: read
