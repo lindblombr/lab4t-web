@@ -31,6 +31,7 @@ deployment governance (see §7). Every project in the lab conforms to §7.
 | LW-8 | MUST | Deploy changes (image build → load → helm upgrade) are cluster mutations: the exact commands are shown to the user and explicit confirmation is obtained BEFORE execution. Every time, no exceptions. |
 | LW-9 | MUST | The chart's `image` value is a plain string: upgrades use `--set-string image=lab4t-web:vN` (the `image.repository=`/`image.tag=` table form produces an invalid map). |
 | LW-10 | MUST | Zero third-party Python dependencies in the pipeline scripts (stdlib only), matching the house style. |
+| LW-11 | MUST | Registry distribution from any Mac with `container` + `skopeo`: `make push-registry TAG=vN` exports the local image to an OCI tar (`container image save`) and pushes it to `registry.lab4t.xyz` with skopeo (zot challenges with Basic auth, bypassing apple/container #2420's Bearer flow). Credentials come from `ZOT_REGISTRY_USER`/`ZOT_REGISTRY_PASSWORD` or the login Keychain (account `zot-registry`, services `lab4t-zot-username`/`lab4t-zot-api-key`), piped via `--password-stdin` and never echoed. Guards fail clearly on missing tools or credentials. Complements LW-6; does not replace it for kiac-dev. |
 
 ## 3. Verification
 
@@ -64,6 +65,13 @@ deployment governance (see §7). Every project in the lab conforms to §7.
 3. **Zero-dependency Python for sync/index:** matches the house style; the
    manifest parser handles the needed YAML subset (swap in PyYAML only if the
    manifest outgrows it).
+4. **Registry push via skopeo (2026-12-18):** apple/container #2420 makes
+   `container registry login` unreliable for token-flow registries; zot
+   challenges with Basic auth, so images are exported with
+   `container image save` (OCI tar) and pushed with `skopeo copy`
+   (`make push-registry`). Credentials come from env vars or the macOS
+   Keychain. Adds a registry distribution path for lab0; kiac-dev delivery
+   stays on LW-6 (`load-image.sh`).
 
 ---
 

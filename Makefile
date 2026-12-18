@@ -14,6 +14,10 @@
 #   make template TAG=v1      # render manifests locally (no cluster)
 #   make lint                 # helm lint
 #   make clean                # remove staging + local image
+#   make push-registry TAG=v1         # export local image to OCI tar + push to
+#                                     # registry.lab4t.xyz via skopeo (Basic auth;
+#                                     # credentials from env or macOS Keychain).
+#                                     # Requires `container` + `skopeo`.
 
 TAG ?= latest
 CLUSTER ?= dev
@@ -65,3 +69,43 @@ check-image:
 clean:
 	rm -rf build
 	container image delete $(IMAGE) 2>/dev/null || true
+
+# --- Zot registry push (portable) -------------------------------------------
+# apple/container #2420: `container registry login` can fail the Bearer token
+# flow. Zot challenges with Basic auth, so export the image to an OCI tar with
+# `container image save` and push with skopeo. Works from any Mac with
+# `container` + `skopeo` and registry access; no sibling checkouts needed
+# (build first with `make image TAG=vN` where the sources exist).
+# Credentials: ZOT_REGISTRY_USER / ZOT_REGISTRY_PASSWORD env vars win;
+# otherwise read from the login Keychain (account zot-registry, services
+# lab4t-zot-username / lab4t-zot-api-key). The password is piped to skopeo via
+# --password-stdin and is never echoed or placed in argv.
+REGISTRY ?= registry.lab4t.xyz
+ZOT_KC_ACCOUNT ?= zot-registry
+ZOT_KC_USER_SERVICE ?= lab4t-zot-username
+ZOT_KC_PASS_SERVICE ?= lab4t-zot-api-key
+ZOT_AUTHFILE ?= $(HOME)/.config/containers/auth.json
+
+.PHONY: registry-login push-registry
+
+registry-login:
+	@command -v skopeo >/dev/null 2>&1 || { echo "error: skopeo not found (brew install skopeo)"; exit 1; }
+	@set -e; user="$${ZOT_REGISTRY_USER:-}"; pass="$${ZOT_REGISTRY_PASSWORD:-}"; \
+	if [ -z "$$user" ] || [ -z "$$pass" ]; then \
+		command -v security >/dev/null 2>&1 || { echo "error: set ZOT_REGISTRY_USER/ZOT_REGISTRY_PASSWORD, or use the macOS Keychain (security)"; exit 1; }; \
+		[ -n "$$user" ] || user=$$(security find-generic-password -a $(ZOT_KC_ACCOUNT) -s $(ZOT_KC_USER_SERVICE) -w 2>/dev/null || true); \
+		[ -n "$$pass" ] || pass=$$(security find-generic-password -a $(ZOT_KC_ACCOUNT) -s $(ZOT_KC_PASS_SERVICE) -w 2>/dev/null || true); \
+	fi; \
+	[ -n "$$user" ] && [ -n "$$pass" ] || { echo "error: registry credentials not found; set ZOT_REGISTRY_USER/ZOT_REGISTRY_PASSWORD or store them in Keychain (services $(ZOT_KC_USER_SERVICE) / $(ZOT_KC_PASS_SERVICE), account $(ZOT_KC_ACCOUNT))"; exit 1; }; \
+	mkdir -p "$$(dirname "$(ZOT_AUTHFILE)")"; \
+	printf '%s' "$$pass" | skopeo login $(REGISTRY) -u "$$user" --password-stdin --authfile $(ZOT_AUTHFILE); \
+	chmod 600 $(ZOT_AUTHFILE)
+
+push-registry:
+	@command -v container >/dev/null 2>&1 || { echo "error: apple/container not found; run on a Mac with container installed"; exit 1; }
+	@command -v skopeo >/dev/null 2>&1 || { echo "error: skopeo not found (brew install skopeo)"; exit 1; }
+	@set -e; tar=$$(mktemp /tmp/lab4t-web-XXXXXX); \
+	trap 'rm -f $$tar' EXIT; \
+	container image save -o $$tar $(IMAGE) || { echo "error: cannot export $(IMAGE) locally; build it first with 'make image TAG=$(TAG)'"; exit 1; }; \
+	$(MAKE) --no-print-directory registry-login; \
+	skopeo copy --authfile $(ZOT_AUTHFILE) oci-archive:$$tar docker://$(REGISTRY)/$(IMAGE)
