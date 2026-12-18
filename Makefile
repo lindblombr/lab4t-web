@@ -14,8 +14,10 @@
 #   make template TAG=v1      # render manifests locally (no cluster)
 #   make lint                 # helm lint
 #   make clean                # remove staging + local image
-#   make push-registry TAG=v1         # export local image to OCI tar + push to
-#                                     # registry.lab4t.xyz via skopeo (Basic auth;
+#   make clone-deps                   # clone missing source repos from GitHub
+#   make push-registry TAG=v1         # chained: clone-deps -> sync -> image
+#                                     # build -> OCI export -> skopeo push to
+#                                     # registry.lab4t.xyz (Basic auth;
 #                                     # credentials from env or macOS Keychain).
 #                                     # Requires `container` + `skopeo`.
 
@@ -30,7 +32,7 @@ CHART := chart
 
 .PHONY: sync image load install template lint check-image clean
 
-sync:
+sync: clone-deps
 	python3 scripts/sync.py sources.yaml
 
 image: sync
@@ -86,7 +88,11 @@ ZOT_KC_USER_SERVICE ?= lab4t-zot-username
 ZOT_KC_PASS_SERVICE ?= lab4t-zot-api-key
 ZOT_AUTHFILE ?= $(HOME)/.config/containers/auth.json
 
-.PHONY: registry-login push-registry
+.PHONY: clone-deps registry-login push-registry
+
+clone-deps:
+	@command -v python3 >/dev/null 2>&1 || { echo "error: python3 not found"; exit 1; }
+	python3 scripts/clone_deps.py sources.yaml
 
 registry-login:
 	@command -v skopeo >/dev/null 2>&1 || { echo "error: skopeo not found (brew install skopeo)"; exit 1; }
@@ -101,7 +107,7 @@ registry-login:
 	printf '%s' "$$pass" | skopeo login $(REGISTRY) -u "$$user" --password-stdin --authfile $(ZOT_AUTHFILE); \
 	chmod 600 $(ZOT_AUTHFILE)
 
-push-registry:
+push-registry: image
 	@command -v container >/dev/null 2>&1 || { echo "error: apple/container not found; run on a Mac with container installed"; exit 1; }
 	@command -v skopeo >/dev/null 2>&1 || { echo "error: skopeo not found (brew install skopeo)"; exit 1; }
 	@set -e; tar=$$(mktemp /tmp/lab4t-web-XXXXXX); \

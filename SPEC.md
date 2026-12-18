@@ -31,7 +31,8 @@ deployment governance (see §7). Every project in the lab conforms to §7.
 | LW-8 | MUST | Deploy changes (image build → load → helm upgrade) are cluster mutations: the exact commands are shown to the user and explicit confirmation is obtained BEFORE execution. Every time, no exceptions. |
 | LW-9 | MUST | The chart's `image` value is a plain string: upgrades use `--set-string image=lab4t-web:vN` (the `image.repository=`/`image.tag=` table form produces an invalid map). |
 | LW-10 | MUST | Zero third-party Python dependencies in the pipeline scripts (stdlib only), matching the house style. |
-| LW-11 | MUST | Registry distribution from any Mac with `container` + `skopeo`: `make push-registry TAG=vN` exports the local image to an OCI tar (`container image save`) and pushes it to `registry.lab4t.xyz` with skopeo (zot challenges with Basic auth, bypassing apple/container #2420's Bearer flow). Credentials come from `ZOT_REGISTRY_USER`/`ZOT_REGISTRY_PASSWORD` or the login Keychain (account `zot-registry`, services `lab4t-zot-username`/`lab4t-zot-api-key`), piped via `--password-stdin` and never echoed. Guards fail clearly on missing tools or credentials. Complements LW-6; does not replace it for kiac-dev. |
+| LW-11 | MUST | Registry distribution from any Mac with `container` + `skopeo`: `make push-registry TAG=vN` chains through `image` (clone-deps → sync → container build), then exports the local image to an OCI tar (`container image save`) and pushes it to `registry.lab4t.xyz` with skopeo (zot challenges with Basic auth, bypassing apple/container #2420's Bearer flow). Credentials come from `ZOT_REGISTRY_USER`/`ZOT_REGISTRY_PASSWORD` or the login Keychain (account `zot-registry`, services `lab4t-zot-username`/`lab4t-zot-api-key`), piped via `--password-stdin` and never echoed. Guards fail clearly on missing tools or credentials; `set -e` prevents a copy after a failed login. Complements LW-6; does not replace it for kiac-dev. |
+| LW-12 | MUST | Missing source checkouts are cloned automatically: `clone-deps` is a prerequisite of `sync`, so every pipeline target clones missing `../<repo>/...` sources from GitHub (`gh repo clone`, fallback `git clone`; owner `lindblombr` overridable via `LAB4T_GH_OWNER`, per-source `repo: owner/name` override). Existing checkouts are never modified; `optional: true` sources that fail to clone are warned and skipped per LW-3; required failures are hard errors. |
 
 ## 3. Verification
 
@@ -72,6 +73,13 @@ deployment governance (see §7). Every project in the lab conforms to §7.
    (`make push-registry`). Credentials come from env vars or the macOS
    Keychain. Adds a registry distribution path for lab0; kiac-dev delivery
    stays on LW-6 (`load-image.sh`).
+
+
+5. **Chained registry push + automatic dependency clones (2026-12-18):**
+   `push-registry` depends on `image`, and `sync` depends on `clone-deps`,
+   so `make push-registry TAG=vN` handles the whole chain from a fresh
+   clone. `clone_deps.py` reuses sync.py's stdlib manifest parser and
+   never modifies existing checkouts.
 
 ---
 
