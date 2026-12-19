@@ -16,6 +16,15 @@ image: lab4t-web:v16
 # present locally; IfNotPresent uses it without a registry round trip.
 imagePullPolicy: IfNotPresent
 
+# -- Optional registry pull secret. When enabled, the Deployment references
+# this secret via imagePullSecrets so kubelet can pull from a private
+# registry (e.g. registry.lab4t.xyz). The secret must already exist in the
+# release namespace as type kubernetes.io/dockerconfigjson — see README.md.
+# Default name is lab4t-registry; override with imagePullSecret.name.
+imagePullSecret:
+  enabled: false
+  name: lab4t-registry
+
 # -- Document root inside the container where the content is baked in and
 # Caddy serves from (matches the Containerfile's COPY target).
 docRoot: /web

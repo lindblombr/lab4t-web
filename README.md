@@ -62,6 +62,46 @@ The chart's ConfigMap Caddyfile (`auto_https off`, `root * /web`,
 `file_server`) mounts over the image's baked-in default, so config stays
 declarative while content ships in the image.
 
+## Registry pull secrets (optional)
+
+By default the image is staged on the nodes with `kiac load image`, so no
+registry credentials are needed. When the Deployment instead **pulls** the
+image from a private registry (e.g. `registry.lab4t.xyz`), the node needs
+credentials: create a `kubernetes.io/dockerconfigjson` secret in the
+release namespace and enable it in the chart.
+
+Generic example (substitute your registry, namespace, and credentials —
+never commit them):
+
+```sh
+kubectl create secret docker-registry lab4t-registry \
+  --namespace <namespace> \
+  --docker-server=registry.example.com \
+  --docker-username='<registry-user>' \
+  --docker-password='<password-or-token>'
+```
+
+Then enable it (the default secret name is `lab4t-registry`; override
+`imagePullSecret.name` if yours differs):
+
+```yaml
+imagePullSecret:
+  enabled: true
+  name: lab4t-registry
+```
+
+or on the command line:
+
+```sh
+helm upgrade --install lab4t-web ./chart --namespace <namespace> \
+  --set image=lab4t-web:v17 \
+  --set imagePullSecret.enabled=true \
+  --set imagePullSecret.name=lab4t-registry
+```
+
+With `imagePullSecret.enabled=false` (the default) nothing is rendered, so
+kiac-staged deploys stay credential-free.
+
 ## Requirements
 
 | Component | Version | Why |

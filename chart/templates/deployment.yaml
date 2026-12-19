@@ -18,6 +18,10 @@ spec:
       labels:
         {{- include "lab4t-web.selectorLabels" . | nindent 8 }}
     spec:
+      {{- if .Values.imagePullSecret.enabled }}
+      imagePullSecrets:
+        - name: {{ .Values.imagePullSecret.name | quote }}
+      {{- end }}
       containers:
         - name: caddy
           # The layered lab4t-web image: official Caddy base + the consolidated
