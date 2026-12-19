@@ -7,14 +7,14 @@
 # staged on the nodes with kiac, run directly by the Deployment.
 #
 # Usage:
-#   make sync                 # rebuild build/site from the manifest
+#   make sync                 # fresh temp clones (main/latest) -> build/site
 #   make image TAG=v1         # container build -t lab4t-web:TAG (caddy + content)
 #   make load  TAG=v1 [CLUSTER=dev]   # kiac load image onto cluster nodes
-#   make install TAG=v1 [RELEASE=lab4t-web]  # helm upgrade --install
+#   make install TAG=v1 [RELEASE=lab4t-web]  # push-registry, then helm upgrade
 #   make template TAG=v1      # render manifests locally (no cluster)
 #   make lint                 # helm lint
 #   make clean                # remove staging + local image
-#   make clone-deps                   # clone missing source repos from GitHub
+#   make clone-deps                   # fresh temp clones of external sources (main/latest)
 #   make push-registry TAG=v1         # chained: clone-deps -> sync -> per-arch
 #                                     # builds (linux/arm64 + linux/amd64) ->
 #                                     # OCI export -> skopeo push per arch ->
@@ -29,11 +29,14 @@ NAMESPACE ?= default
 # `image`, and check-image guards against the chart default drifting from it.
 IMAGE := lab4t-web:$(TAG)
 CHART := chart
+# Resolved manifest written by clone-deps: external source paths point at
+# fresh temporary clones (main/latest) instead of sibling checkouts.
+DEPS_MANIFEST := build/sources.resolved.json
 
 .PHONY: sync image load install template lint check-image clean
 
 sync: clone-deps
-	python3 scripts/sync.py sources.yaml
+	python3 scripts/sync.py $(DEPS_MANIFEST)
 
 image: sync
 	container build -t $(IMAGE) .
@@ -46,7 +49,9 @@ image: sync
 load: image check-image
 	./scripts/load-image.sh $(CLUSTER) $(IMAGE)
 
-install: check-image
+# One-shot: push-registry builds and pushes first (registry login + push are
+# state changes; run only with confirmation per LW-8).
+install: check-image push-registry
 	helm upgrade --install $(RELEASE) ./$(CHART) \
 		--namespace $(NAMESPACE) \
 		--set image=$(IMAGE)
@@ -95,7 +100,7 @@ ZOT_AUTHFILE ?= $(HOME)/.config/containers/auth.json
 
 clone-deps:
 	@command -v python3 >/dev/null 2>&1 || { echo "error: python3 not found"; exit 1; }
-	python3 scripts/clone_deps.py sources.yaml
+	python3 scripts/clone_deps.py sources.yaml --resolved $(DEPS_MANIFEST)
 
 registry-login:
 	@command -v skopeo >/dev/null 2>&1 || { echo "error: skopeo not found (brew install skopeo)"; exit 1; }

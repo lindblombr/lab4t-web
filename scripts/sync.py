@@ -178,7 +178,11 @@ def main() -> None:
         manifest_path = os.path.join(REPO_ROOT, manifest_path)
     if not os.path.exists(manifest_path):
         fail(f"manifest not found: {manifest_path}")
-    manifest = load_manifest(manifest_path) or {}
+    if manifest_path.endswith(".json"):
+        with open(manifest_path) as f:
+            manifest = json.load(f)
+    else:
+        manifest = load_manifest(manifest_path) or {}
     sources = manifest.get("sources") or []
     if not sources:
         fail("manifest declares no sources")

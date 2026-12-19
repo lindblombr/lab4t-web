@@ -32,7 +32,7 @@ deployment governance (see §7). Every project in the lab conforms to §7.
 | LW-9 | MUST | The chart's `image` value is a plain string: upgrades use `--set-string image=lab4t-web:vN` (the `image.repository=`/`image.tag=` table form produces an invalid map). |
 | LW-10 | MUST | Zero third-party Python dependencies in the pipeline scripts (stdlib only), matching the house style. |
 | LW-11 | MUST | Registry distribution from any Mac with `container` + `skopeo`: `make push-registry TAG=vN` chains through `image-multi` (clone-deps → sync → per-arch `container build --platform` for linux/arm64 and linux/amd64), exports each arch (`container image save`) and pushes it with skopeo as `<tag>-<arch>`, then assembles the multi-arch OCI image index and PUTs it for `<tag>` via `scripts/registry_index.py` (stdlib urllib; Basic auth from the skopeo authfile; zot challenges with Basic auth, bypassing apple/container #2420's Bearer flow). Credentials come from `ZOT_REGISTRY_USER`/`ZOT_REGISTRY_PASSWORD` or the login Keychain (account `zot-registry`, services `lab4t-zot-username`/`lab4t-zot-api-key`), piped via `--password-stdin` and never echoed. Guards fail clearly on missing tools or credentials; `set -e` prevents a copy after a failed login. Complements LW-6; does not replace it for kiac-dev. |
-| LW-12 | MUST | Missing source checkouts are cloned automatically: `clone-deps` is a prerequisite of `sync`, so every pipeline target clones missing `../<repo>/...` sources from GitHub (`gh repo clone`, fallback `git clone`; owner `lindblombr` overridable via `LAB4T_GH_OWNER`, per-source `repo: owner/name` override). Existing checkouts are never modified; `optional: true` sources that fail to clone are warned and skipped per LW-3; required failures are hard errors. |
+| LW-12 | MUST | `make sync` always builds from fresh clones: `clone-deps` (a prerequisite of `sync`) wipes and re-clones each external `../<repo>/...` source into a temporary deps directory on every run (`gh repo clone`, fallback `git clone`; owner `lindblombr` via `LAB4T_GH_OWNER`, per-source `repo:` override), checks out `main` and fast-forwards (`git pull --ff-only`) so content is always latest; existing sibling checkouts are never read or modified. A resolved JSON manifest (`build/sources.resolved.json`) points `sync.py` at the temp clones while preserving the full manifest. `optional: true` clone failures warn and are skipped by sync per LW-3; required failures are hard errors. |
 | LW-13 | SHOULD | Optional registry pull secret: `imagePullSecret.enabled` (default `false`) renders `imagePullSecrets: [{name: imagePullSecret.name}]` in the Deployment pod spec (default name `lab4t-registry`, overridable via `imagePullSecret.name`); the secret must exist in the release namespace as `kubernetes.io/dockerconfigjson` (generic setup in README.md). Disabled by default keeps kiac-staged deploys credential-free (LW-6). |
 
 ## 3. Verification
@@ -90,6 +90,16 @@ deployment governance (see §7). Every project in the lab conforms to §7.
    assembles the OCI image index for `<tag>` via the registry API (skopeo
    cannot create manifest lists; apple/container#1495 tracks a `manifest`
    subcommand). kiac-dev delivery stays on LW-6.
+
+7. **Fresh temp clones + one-shot install (2026-12-18):** `clone-deps`
+   wipes and re-clones each external source into a temporary deps
+   directory, checks out `main` and fast-forwards, and writes a resolved
+   JSON manifest (`build/sources.resolved.json`) for `sync.py`; sibling
+   checkouts are never read or modified. `make install` now depends on
+   `push-registry` (clone/sync -> multi-arch build -> registry push ->
+   helm upgrade). Aligning the Makefile image reference and check-image
+   with the chart's registry ref (`registry.lab4t.xyz/lab4t-web:TAG`) is
+   a follow-up.
 
 ---
 
