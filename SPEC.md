@@ -31,7 +31,7 @@ deployment governance (see §7). Every project in the lab conforms to §7.
 | LW-8 | MUST | Deploy changes (image build → load → helm upgrade) are cluster mutations: the exact commands are shown to the user and explicit confirmation is obtained BEFORE execution. Every time, no exceptions. |
 | LW-9 | MUST | The chart's `image` value is a plain string: upgrades use `--set-string image=lab4t-web:vN` (the `image.repository=`/`image.tag=` table form produces an invalid map). |
 | LW-10 | MUST | Zero third-party Python dependencies in the pipeline scripts (stdlib only), matching the house style. |
-| LW-11 | MUST | Registry distribution from any Mac with `container` + `skopeo`: `make push-registry TAG=vN` chains through `image` (clone-deps → sync → container build), then exports the local image to an OCI tar (`container image save`) and pushes it to `registry.lab4t.xyz` with skopeo (zot challenges with Basic auth, bypassing apple/container #2420's Bearer flow). Credentials come from `ZOT_REGISTRY_USER`/`ZOT_REGISTRY_PASSWORD` or the login Keychain (account `zot-registry`, services `lab4t-zot-username`/`lab4t-zot-api-key`), piped via `--password-stdin` and never echoed. Guards fail clearly on missing tools or credentials; `set -e` prevents a copy after a failed login. Complements LW-6; does not replace it for kiac-dev. |
+| LW-11 | MUST | Registry distribution from any Mac with `container` + `skopeo`: `make push-registry TAG=vN` chains through `image-multi` (clone-deps → sync → per-arch `container build --platform` for linux/arm64 and linux/amd64), exports each arch (`container image save`) and pushes it with skopeo as `<tag>-<arch>`, then assembles the multi-arch OCI image index and PUTs it for `<tag>` via `scripts/registry_index.py` (stdlib urllib; Basic auth from the skopeo authfile; zot challenges with Basic auth, bypassing apple/container #2420's Bearer flow). Credentials come from `ZOT_REGISTRY_USER`/`ZOT_REGISTRY_PASSWORD` or the login Keychain (account `zot-registry`, services `lab4t-zot-username`/`lab4t-zot-api-key`), piped via `--password-stdin` and never echoed. Guards fail clearly on missing tools or credentials; `set -e` prevents a copy after a failed login. Complements LW-6; does not replace it for kiac-dev. |
 | LW-12 | MUST | Missing source checkouts are cloned automatically: `clone-deps` is a prerequisite of `sync`, so every pipeline target clones missing `../<repo>/...` sources from GitHub (`gh repo clone`, fallback `git clone`; owner `lindblombr` overridable via `LAB4T_GH_OWNER`, per-source `repo: owner/name` override). Existing checkouts are never modified; `optional: true` sources that fail to clone are warned and skipped per LW-3; required failures are hard errors. |
 
 ## 3. Verification
@@ -80,6 +80,15 @@ deployment governance (see §7). Every project in the lab conforms to §7.
    so `make push-registry TAG=vN` handles the whole chain from a fresh
    clone. `clone_deps.py` reuses sync.py's stdlib manifest parser and
    never modifies existing checkouts.
+
+
+6. **Multi-arch registry push (2026-12-18):** `image-multi` builds
+   linux/arm64 and linux/amd64 variants (the Containerfile has no RUN
+   steps, so cross-arch builds need no emulation); each arch is exported
+   and pushed with skopeo as `<tag>-<arch>`, and `registry_index.py`
+   assembles the OCI image index for `<tag>` via the registry API (skopeo
+   cannot create manifest lists; apple/container#1495 tracks a `manifest`
+   subcommand). kiac-dev delivery stays on LW-6.
 
 ---
 

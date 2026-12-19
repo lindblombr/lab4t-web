@@ -15,10 +15,10 @@
 #   make lint                 # helm lint
 #   make clean                # remove staging + local image
 #   make clone-deps                   # clone missing source repos from GitHub
-#   make push-registry TAG=v1         # chained: clone-deps -> sync -> image
-#                                     # build -> OCI export -> skopeo push to
-#                                     # registry.lab4t.xyz (Basic auth;
-#                                     # credentials from env or macOS Keychain).
+#   make push-registry TAG=v1         # chained: clone-deps -> sync -> per-arch
+#                                     # builds (linux/arm64 + linux/amd64) ->
+#                                     # OCI export -> skopeo push per arch ->
+#                                     # multi-arch OCI index PUT.
 #                                     # Requires `container` + `skopeo`.
 
 TAG ?= latest
@@ -83,12 +83,15 @@ clean:
 # lab4t-zot-username / lab4t-zot-api-key). The password is piped to skopeo via
 # --password-stdin and is never echoed or placed in argv.
 REGISTRY ?= registry.lab4t.xyz
+IMAGE_REPO := $(firstword $(subst :, ,$(IMAGE)))
+ARCHES ?= arm64 amd64
+REGISTRY_SCHEME ?= https
 ZOT_KC_ACCOUNT ?= zot-registry
 ZOT_KC_USER_SERVICE ?= lab4t-zot-username
 ZOT_KC_PASS_SERVICE ?= lab4t-zot-api-key
 ZOT_AUTHFILE ?= $(HOME)/.config/containers/auth.json
 
-.PHONY: clone-deps registry-login push-registry
+.PHONY: clone-deps image-multi registry-login push-registry
 
 clone-deps:
 	@command -v python3 >/dev/null 2>&1 || { echo "error: python3 not found"; exit 1; }
@@ -107,11 +110,29 @@ registry-login:
 	printf '%s' "$$pass" | skopeo login $(REGISTRY) -u "$$user" --password-stdin --authfile $(ZOT_AUTHFILE); \
 	chmod 600 $(ZOT_AUTHFILE)
 
-push-registry: image
+image-multi: sync
+	@command -v container >/dev/null 2>&1 || { echo "error: apple/container not found; run on a Mac with container installed"; exit 1; }
+	@set -e; \
+	for arch in $(ARCHES); do \
+		container build --platform linux/$$arch -t $(IMAGE)-$$arch .; \
+	done
+
+# container 1.8.0 wraps `image save` output in an OCI index even for
+# single-platform images, so skopeo must be told which instance to select
+# (--override-os/--override-arch); otherwise it looks for a darwin instance
+# on Mac hosts and fails. registry_index.py then assembles the multi-arch
+# OCI index for $(TAG) from the pushed <tag>-<arch> manifests.
+push-registry: image-multi
 	@command -v container >/dev/null 2>&1 || { echo "error: apple/container not found; run on a Mac with container installed"; exit 1; }
 	@command -v skopeo >/dev/null 2>&1 || { echo "error: skopeo not found (brew install skopeo)"; exit 1; }
-	@set -e; tar=$$(mktemp /tmp/lab4t-web-XXXXXX); \
-	trap 'rm -f $$tar' EXIT; \
-	container image save -o $$tar $(IMAGE) || { echo "error: cannot export $(IMAGE) locally; build it first with 'make image TAG=$(TAG)'"; exit 1; }; \
+	@set -e; \
+	tmpd=$$(mktemp -d /tmp/lab4t-web-XXXXXX); \
+	trap 'rm -rf "$$tmpd"' EXIT; \
 	$(MAKE) --no-print-directory registry-login; \
-	skopeo copy --authfile $(ZOT_AUTHFILE) oci-archive:$$tar docker://$(REGISTRY)/$(IMAGE)
+	for arch in $(ARCHES); do \
+		container image save -o "$$tmpd/$$arch.tar" $(IMAGE)-$$arch || { echo "error: cannot export $(IMAGE)-$$arch locally; build it first with 'make image-multi TAG=$(TAG)'"; exit 1; }; \
+		skopeo copy --override-os linux --override-arch "$$arch" --authfile $(ZOT_AUTHFILE) oci-archive:"$$tmpd/$$arch.tar" docker://$(REGISTRY)/$(IMAGE_REPO):$(TAG)-$$arch; \
+	done; \
+	python3 scripts/registry_index.py --registry $(REGISTRY_SCHEME)://$(REGISTRY) \
+		--repo $(IMAGE_REPO) --tag $(TAG) --authfile $(ZOT_AUTHFILE) \
+		$(addprefix --arch ,$(ARCHES))

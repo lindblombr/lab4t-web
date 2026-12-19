@@ -71,7 +71,7 @@ site:
 
 sources:
   - name: macaddy
-    path: ../mac-gateway/web
+    path: ../macaddy/web
     include: ["*.html", "assets/**", "releases/**"]
 
   - name: keelog
